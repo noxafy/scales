@@ -170,6 +170,8 @@
     const up = (e) => { if (down !== e.pointerId) return; down = null; halt(); const b = hit(e); if (b) b.blur(); };
     root.addEventListener('pointerup', up);
     root.addEventListener('pointercancel', up);
+    // the window losing focus ('release', as S.holdOn): its pointerup may never come
+    S.on('release', () => { if (down !== null) { down = null; halt(); } });
     // a long press on touch screens shows no menu; a right click does, as on every button (it never sounds: button 2)
     root.addEventListener('contextmenu', (e) => { if (down !== null && hit(e)) e.preventDefault(); });
     root.addEventListener('click', (e) => { if (!e.detail && hit(e)) { go(); halt(); } });

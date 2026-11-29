@@ -155,6 +155,9 @@ S.views.harmonics = (() => {
     };
     grid.addEventListener('pointerup', end);
     grid.addEventListener('pointercancel', end);
+    // the window losing focus ('release', as S.holdOn): its pointerup may never come; Stop ends the stroke too
+    S.on('release', end);
+    S.on('panic', end);
   }
 
   function renderGrid() {
