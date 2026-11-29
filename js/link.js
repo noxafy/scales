@@ -151,9 +151,7 @@ S.link = (() => {
     const D = S.parts.diamond, dop = D.opts();
     if (dop.ids.join() !== D.DEF_IDS.join()) put('d', dop.ids.join(','));
     const B = S.parts.beats.state();
-    if (B.tones.length) put('b', B.tones.map(toneOut).join(','));
-    if (B.act) put('ba', String(B.act));
-    if (B.mute1) put('bm', '1');
+    if (B.tones.length) { put('b', B.tones.map(toneOut).join(',')); if (B.act !== B.tones.length - 1) put('ba', String(B.act)); }
     // Table's and Scatter's primes on, and the typed ones past 19 that are off (their chips stay)
     for (const [k, on, off] of [['table', 'tp', 'tx'], ['scatter', 'sp', 'sx']]) {
       const T = S.parts[k], ts = T.state();
@@ -231,7 +229,7 @@ S.link = (() => {
 
       const bt = f.b ? f.b.split(',').slice(0, RUN_MAX).map(toneIn).filter(Boolean) : [];
       miss('b', f.b && bt.length < f.b.split(',').length);
-      S.parts.beats.setState({ tones: bt, act: +f.ba || 0, mute1: f.bm === '1' });
+      S.parts.beats.setState({ tones: bt, act: f.ba != null ? +f.ba : bt.length - 1 });
       S.parts.table.setState({ primes: primesIn(f.tp) || S.parts.table.DEF.primes, extra: primesIn(f.tx) || [] });
       S.parts.scatter.setState({ primes: primesIn(f.sp) || S.parts.scatter.DEF.primes, extra: primesIn(f.sx) || [] });
       S.parts.hasse.setState({ hax: primesIn(f.hd) || S.parts.hasse.DEF.hax });

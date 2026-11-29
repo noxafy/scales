@@ -1,6 +1,7 @@
 'use strict';
 // Tones against each other: hear and see beating partials, scrub the dissonance curve.
-// A row of tones (the 1/1 at first), one of them active: the chips, the curve and the nudges move it.
+// Tones as sliders on the curve (the 1/1 and 3/2 at first), one in hand: the curve is its roughness against the others.
+// The curve, its dips, the nudges, the side panel and the keys move it; "+" adds one, × takes it out.
 // Lives inside the Harmonics tab and sounds with the spectrum painted there.
 S.parts.beats = (() => {
   const WINDOWS = [0.1, 0.5, 2];
@@ -16,21 +17,24 @@ S.parts.beats = (() => {
     { label: '11', list: ['12/11', '11/10', '11/9', '14/11', '15/11', '11/8', '16/11', '11/7', '11/6'] },
     { label: '13', list: ['14/13', '13/12', '15/13', '13/11', '16/13', '13/10', '13/9', '13/8', '13/7'] },
   ];
-  // tones: { c: cents above the 1/1, str: its ratio when it has one }, in the order added; act: the one
-  // the chips, the curve and the nudges move (null: "+" is waiting, and the next of those adds a tone).
-  // The first is always the 1/1 (root): it never moves and can't be removed, only muted (mute1)
-  const MAXT = 12;   // room for a wide jazz chord
-  const ONE = () => [{ c: 0, str: '1/1', root: true }];
-  const st = { tones: ONE(), act: null, mute1: false, scrub: null, press: null, snap: true, win: 0.5, curve: null, fromKeys: false };   // the keys held: S.keysNow()
-  // the tones, the active one and the 1/1's mute are kept across reloads (scales.beats), as the scale is
-  // tones as kept ({c, str} each, after the 1/1), read back: what is unreadable is left out
-  function setTones(list, act, mute1) {
+  // tones: sliders at a pitch each ({ c: cents above the app's 1/1, 0…1200, str: its note when it has one }), in the order
+  // added; act: the one in hand, always one. The curve is its roughness against the others. At least two (one alone has
+  // nothing to beat against: the curve would go flat the moment it is grabbed), at most MAXT. None is special: the 1/1's
+  // slider moves as any (the user, 2026-11-30: sliders, after a row of chips and a ball on the curve went unseen or unliked)
+  const MAXT = 12, MINT = 2;
+  const DEF = ['1/1', '3/2'], DEF_ACT = 1;
+  const tone = (str) => ({ c: S.ratio(str).cents, str });
+  const st = { tones: [], act: null, scrub: null, press: null, snap: true, win: 0.5, curve: null, fromKeys: false };   // the keys held: S.keysNow()
+  // the tones are kept across reloads (scales.beats), as the scale is; as kept ({c, str} each, act its index), read back:
+  // what is unreadable is left out; fewer than two left, the default
+  function setTones(list, act) {
     const ts = (Array.isArray(list) ? list : []).filter((t) => t && Number.isFinite(t.c) && t.c >= 0 && t.c <= CMAX && (t.str == null || S.ratio(t.str)))
-      .map((t) => { const str = t.str ?? noteAt(t.c); return { c: str ? S.ratio(str).cents : t.c, str, root: false }; }).slice(0, MAXT - 1);
-    st.tones = [...ONE(), ...ts];
-    st.act = Number.isInteger(act) && act > 0 ? st.tones[act] || null : null;
-    st.mute1 = !!mute1;
+      .map((t) => { const str = t.str ?? noteAt(t.c); return str ? tone(str) : { c: t.c, str: null }; }).slice(0, MAXT);
+    if (ts.length < MINT) { st.tones = DEF.map(tone); st.act = st.tones[DEF_ACT]; return; }
+    st.tones = ts;
+    st.act = ts[Number.isInteger(act) && act >= 0 && act < ts.length ? act : ts.length - 1];
   }
+  const isDefault = () => st.tones.length === DEF.length && st.tones.every((t, i) => t.str === DEF[i]) && st.tones.indexOf(st.act) === DEF_ACT;
   // a tone kept or linked as cents alone, within S.EXACT of a note, is that note (as any computed pitch): ~0.000000001 is
   // the 1/1, ~1199.9999999 the 2/1, ~701.955000865 3/2, ~700 7\12; else it stays cents
   function noteAt(c) {
@@ -42,24 +46,23 @@ S.parts.beats = (() => {
   function load() {
     try {
       const v = JSON.parse(localStorage.getItem('scales.beats') || 'null');
-      if (v && Array.isArray(v.tones)) setTones(v.tones, v.act, v.mute1);
-    } catch (e) {}
+      setTones(v && v.tones, v && v.act);
+    } catch (e) { setTones(); }
   }
   let saveTimer = null;
   function store() {
     clearTimeout(saveTimer); saveTimer = null;
-    const tones = st.tones.slice(1).map((t) => ({ c: t.c, str: t.str }));
-    S.keep('scales.beats', JSON.stringify({ tones, act: st.tones.indexOf(st.act), mute1: st.mute1 }));
+    S.keep('scales.beats', JSON.stringify({ tones: st.tones.map((t) => ({ c: t.c, str: t.str })), act: st.tones.indexOf(st.act) }));
   }
   // at most every 200 ms while a tone moves; a reload in between still keeps the last one
   function save() { if (!saveTimer) saveTimer = setTimeout(store, 200); }
   window.addEventListener('pagehide', () => { if (saveTimer) store(); });
   load();
-  let el, playBtn, halt, rowEl, curveEl, waveEl, clockEl, beatsEl, picker, rowDrag = null;
+  let el, playBtn, halt, curveEl, waveEl, clockEl, beatsEl;
 
   const fOf = (t) => S.centsFreq(t.c);
-  // what sounds and counts (sound, curve, signal, pairs): every tone but a muted 1/1
-  const heard = () => st.tones.filter((t) => !(t.root && st.mute1));
+  // what sounds and counts (sound, curve, signal, pairs): every tone
+  const heard = () => st.tones;
   const others = () => heard().filter((t) => t !== st.act);
   const sameNote = (t, s, c) => (s ? t.str === s : !t.str && Math.abs(t.c - c) < 0.001);
   // a tone as the chips name it: its ratio, else its cents
@@ -78,11 +81,12 @@ S.parts.beats = (() => {
             <button class="btn quiet" data-act="play"><span class="ico play"></span><span>Play</span></button>
           </div>
           <div class="beats-head">
-            <div class="tone-row" data-tones></div>
-            <div class="beats-pick" data-picker hidden></div>
             <div class="tools beats-tools">
               <div class="nudges">${NUDGES.map(([d, key]) => `<button class="nudge" data-d="${d}" title="${key}">${d < 0 ? '−' + -d : '+' + d}</button>`).join('')}</div>
-              <button class="btn quiet on" data-act="snap" aria-pressed="true" title="Lock onto dips (Shift: the opposite)">Snap</button>
+              <span class="beats-end">
+                <button class="icon-btn add-sl" data-act="addtone" title="Add a tone" aria-label="Add a tone"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 1V9M1 5H9"/></svg></button>
+                <button class="btn quiet on" data-act="snap" aria-pressed="true" title="Lock onto dips (Shift: the opposite)">Snap</button>
+              </span>
             </div>
           </div>
           <div class="curve" data-curve></div>
@@ -102,15 +106,13 @@ S.parts.beats = (() => {
     clockEl = document.createElement('div');
     clockEl.className = 'clockwrap beats-clock';
     S.side(opt.host || el, clockEl);
-    rowEl = el.querySelector('[data-tones]');
     playBtn = el.querySelector('[data-act="play"]');
     halt = S.playHold(playBtn, startPlay, stopPlay);
     curveEl = el.querySelector('[data-curve]');
     waveEl = el.querySelector('[data-wave]');
     beatsEl = el.querySelector('[data-beats]');
 
-    // a nudge steps the active tone once; held, it keeps stepping (like a held arrow key). While "+" waits
-    // it adds a tone, stepped from the 1/1 (a step down stays on the 1/1)
+    // a nudge steps the tone once; held, it keeps stepping (like a held arrow key)
     const nudge = (b) => nudgeAct(+b.dataset.d);
     let repeat = null;
     const release = () => { clearTimeout(repeat); clearInterval(repeat); repeat = null; };
@@ -130,44 +132,13 @@ S.parts.beats = (() => {
       b.addEventListener('click', (e) => { if (!e.detail) nudge(b); });   // keyboard Enter/Space
     });
 
-    // the tone row: press a tone to hear it alone and make it the active one; drag it to move it in the
-    // row (S.chipDrag; the 1/1 stays first); × takes it out; the 1/1 is an on/off toggle; + waits for the next chip
-    // or curve press to add a tone
-    rowDrag = S.chipDrag(rowEl, {
-      handle: '[data-tok]',
-      items: () => st.tones,
-      fixed: 1,
-      start: (t) => {
-        S.select(tKey(t), 'beats');   // picked as a tone: its own dot is ringed
-        if (st.act !== t) { st.act = t; tonesChanged(); } else rowPlayed();
-        const tone = S.audio.press(() => S.audio.tone(fOf(t), { amps: partials() }));
-        // its note lights wherever it shows (the scale's dot, the list row), as every note pressed; once, however it stops
-        let lit = t.str ? [t.str] : [];
-        S.markScale(lit, true);
-        return () => { tone.stop(); S.markScale(lit, false); lit = []; };
-      },
-      order: (list) => { st.tones = list; save(); renderRow(); },
-    });
-    rowEl.addEventListener('pointerdown', (e) => { if (e.target.closest('[data-x], [data-addtone], [data-mute1], [data-lib]')) e.stopPropagation(); }, true);
-    rowEl.addEventListener('click', (e) => {
-      const x = e.target.closest('[data-x]'), add = e.target.closest('[data-addtone]'), m = e.target.closest('[data-mute1]');
-      if (m) { st.mute1 = !st.mute1; if (e.detail) m.blur(); tonesChanged(); return; }   // from the keyboard the focus stays
-      // the library (the ratio picker) stays hidden until asked for (the user's call), below the row
-      if (e.target.closest('[data-lib]')) { libOpen = !libOpen; el.querySelector('[data-picker]').hidden = !libOpen; if (!libOpen) picker.collapse(); renderRow(); if (libOpen) S.emit('shown'); return; }   // the picker catches up (S.whenShown)
-      if (x) removeTone(st.tones[+x.dataset.x]);
-      else if (add) { st.act = null; tonesChanged(); }
-    });
-
-    // the circle: a tone's dot plays it alone and makes it active, as its chip does; a rim note moves the
-    // active tone there (or adds it while "+" waits), as its picker chip does, and so does a bar's note (data-pick: S.clockHold
-    // picks it as it picks a rim note). The 1/1's dot does the
-    // same as a rim 1/1 (the user's call): the active tone goes onto it, drawn over the 1/1's own dot
+    // the circle: a tone's dot plays it alone and takes it in hand, as its slider's label does; a rim note moves the one
+    // in hand there, and so does a bar's note (data-pick: S.clockHold picks it as it picks a rim note)
     S.clockHold(clockEl, '[data-ti]', (d) => {
-      let t = st.tones[+d.dataset.ti];
+      const t = st.tones[+d.dataset.ti];
       if (!t) return null;
       S.select(tKey(t), 'beats');   // selected inside: its own dot is ringed
-      if (t.root) { rimPick('1/1'); if (st.act) t = st.act; }
-      else if (st.act !== t) { st.act = t; tonesChanged(); } else rowPlayed();
+      if (st.act !== t) take(t); else rowPlayed();
       const v = S.audio.tone(fOf(t), { amps: partials() });
       st.dotHeld = t;
       // everything showing its note lights with it, the scale's dot and list row too, as with any note pressed
@@ -227,7 +198,7 @@ S.parts.beats = (() => {
       snapBtn.setAttribute('aria-pressed', st.snap);
       if (e.detail) snapBtn.blur();   // clicked: from the keyboard the focus stays to go on from
       // turned on near a dip: go there at once
-      const m = st.snap && st.act && (st.curve?.minima || []).find((m) => Math.abs(m.c - st.act.c) < 6);
+      const m = st.snap && st.act && nearDip(st.act.c);
       if (m && (st.act.str !== m.str || Math.abs(st.act.c - m.c) > 0.001)) moveAct(m.c, m.str);
     });
     beatsEl.addEventListener('click', (e) => { if (e.target.closest('[data-earmore]')) { rowsN += ROWS_STEP; renderBeats(); } });
@@ -282,62 +253,29 @@ S.parts.beats = (() => {
     });
     S.seg(el, 'win', String(st.win), (v) => { st.win = +v; drawWave(); });
 
-    let typedPick = false;
-    picker = S.ratioPicker(el.querySelector('[data-picker]'), {
-      exclude: ['1/1', '2/1'],   // the 1/1 is the tone row's first chip
-      groups: DIPS,
-      // the active tone's chip is filled, the other tones' chips are ringed
-      isOn: (s) => !!st.act && st.act.str === s,
-      isAlso: (s) => others().some((t) => t.str === s),
-      et: true,
-      // what the field takes comes first (onTyped, then onPick): typed, the active tone's own note stays (the user,
-      // 2026-11-23: typing it removed the tone, as its chip pressed again does)
-      onTyped: () => { typedPick = true; },
-      onPick: (s) => {
-        const typed = typedPick, c = S.ratio(s).cents;
-        typedPick = false;
-        if (c > CMAX) return;
-        // the active tone's own chip again lets go of it
-        if (st.act && sameNote(st.act, s, c)) { if (!typed) removeTone(st.act); return; }
-        if (!st.act && st.tones.length >= MAXT) { S.refuse(null, `At most ${MAXT} tones`); return; }
-        moveAct(c, s, true);   // a chip is an exact note: 5\12 stays 5\12, whatever ratio reads 500.0
-        blip();
-      },
-    });
-
-    // scrub the curve: press and drag; the sound follows the cursor
+    // scrub the curve: press and drag; the sound follows the cursor. A press on a dip's label goes to that dip; on a
+    // slider (its label, or within 8 px of its line) takes that one in hand, and it stays where it is until the pointer
+    // moves; anywhere else the slider in hand goes there
     const scrubTo = (e) => {
       const svg = curveEl.querySelector('svg'), r = svg.getBoundingClientRect();
+      const dip = e.dip != null && st.curve?.minima[e.dip];
+      if (dip) { moveAct(dip.c, dip.str); return; }
       const c = ((e.clientX - r.left) / r.width) * CMAX;
       // gentle magnet towards minima while Snap is on; Shift does the opposite
-      const m = st.snap !== e.shiftKey && (st.curve?.minima || []).find((m) => Math.abs(m.c - c) < 6);
-      if (m) moveAct(m.c, m.str);
-      else moveAct(S.clamp(c, 0, CMAX));
+      const m = st.snap !== e.shiftKey && nearDip(c);
+      if (m) moveAct(m.c, m.str);   // exactly on the dip, as a press on its label
+      else moveAct(...gridNote(S.clamp(c, 0, CMAX)));   // a position: on the 0.1¢ grid
     };
-    // a press anywhere, the cursor included, places the active tone there (or adds one)
-    // while held, the active chip keeps its size, so nothing in the row moves and the curve stays under the finger:
-    // its label changes as the tone moves (a long ratio cut with an ellipsis in the lines it had, a short one centred);
-    // it settles on release. A tone the press adds appears first, then keeps its size
-    const lockRow = () => {
-      const chip = rowEl.querySelector('.chip.tok.on'), lbl = chip && chip.querySelector('[data-tok] > span');
-      if (!chip || !lbl) return;
-      const r = chip.getBoundingClientRect(), lines = new Set([...lbl.getClientRects()].map((q) => Math.round(q.top))).size;
-      rowEl.style.setProperty('--tok-w', `${r.width}px`);
-      rowEl.style.setProperty('--tok-h', `${r.height}px`);
-      rowEl.style.setProperty('--tok-lines', Math.max(1, lines));
-      rowEl.classList.add('hold');
-    };
-    const unlockRow = () => { rowEl.classList.remove('hold'); ['--tok-w', '--tok-h', '--tok-lines'].forEach((v) => rowEl.style.removeProperty(v)); };
-    S.on('release', unlockRow);
-    let scrubbing = null;
+    // a press anywhere else places the tone in hand there
+    // pressed on a dip's label or a slider, the tone stays there until the pointer moves away (6 px)
+    let scrubbing = null, onDip = null;
     const begin = (e) => {
-      if (!st.act && st.tones.length >= MAXT) return;
-      const adds = !st.act;
-      if (!adds) lockRow();
       scrubbing = e.pointerId;
+      onDip = e.dip != null || e.grab != null ? e.clientX : null;
       try { curveEl.setPointerCapture(e.pointerId); } catch (err) {}
-      scrubTo(e);
-      if (adds) lockRow();
+      if (e.grab != null) { const t = st.tones[e.grab]; if (t) { take(t); S.select(tKey(t), 'beats'); rowPlayed(); } }
+      else scrubTo(e);
+      if (st.scrub) st.scrub.stop();   // one scrub at a time: a press whose release never came ends here
       st.scrub = S.audio.press(startVoices);   // a quick tap lasts 50 ms, like every press
       markPlaying();
     };
@@ -347,12 +285,13 @@ S.parts.beats = (() => {
     const unpend = () => { if (pend) { clearTimeout(pend.t); pend = null; } };
     curveEl.addEventListener('pointerdown', (e) => {
       if (e.button || !e.target.closest('svg')) return;
-      if (!st.act && st.tones.length >= MAXT) return;
       e.preventDefault();
       unpend();
-      if (e.pointerType !== 'touch') { begin(e); return; }
-      const down = { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY };
-      pend = { id: e.pointerId, x: e.clientX, y: e.clientY, t: setTimeout(() => { pend = null; begin(down); }, 150) };
+      if (e.target.closest('[data-slx]')) return;   // ×: its click
+      const d = e.target.closest('[data-dip]'), dip = d ? +d.dataset.dip : null;
+      const down = { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY, shiftKey: e.shiftKey, dip, grab: dip == null ? grabAt(e) : null };
+      if (e.pointerType !== 'touch') { begin(down); return; }
+      pend = { id: e.pointerId, x: e.clientX, y: e.clientY, down, t: setTimeout(() => { pend = null; begin(down); }, 150) };
     });
     curveEl.addEventListener('pointermove', (e) => {
       if (pend && pend.id === e.pointerId) {
@@ -362,27 +301,47 @@ S.parts.beats = (() => {
         return;
       }
       if (scrubbing !== e.pointerId) return;
+      if (onDip !== null && Math.abs(e.clientX - onDip) < 6) return;
+      onDip = null;
       scrubTo(e);
     });
     const end = (e) => {
       if (pend && pend.id === e.pointerId) {
+        const down = pend.down;
         unpend();
-        if (e.type === 'pointerup') begin(e);   // a tap: placed and played, its 50 ms
+        if (e.type === 'pointerup') begin(down);   // a tap: placed and played, its 50 ms
         else return;
       }
       if (scrubbing !== e.pointerId) return;
       scrubbing = null;
-      unlockRow();
       if (st.scrub) { st.scrub.stop(); st.scrub = null; }
       markPlaying();
     };
     window.addEventListener('pointerup', end);
     window.addEventListener('pointercancel', end);
+    // the slider under a press: its label, else the nearest line within 8 px (the one in hand first: it is what a press
+    // near it means); null: none
+    const grabAt = (e) => {
+      const l = e.target.closest('[data-sl]');
+      if (l) return +l.dataset.sl;
+      const r = curveEl.querySelector('svg').getBoundingClientRect(), x = (c) => r.left + (c / CMAX) * r.width;
+      if (Math.abs(x(st.act.c) - e.clientX) <= 8) return st.tones.indexOf(st.act);
+      let best = null, bd = 9;
+      st.tones.forEach((t, i) => { const dd = Math.abs(x(t.c) - e.clientX); if (dd < bd) { bd = dd; best = i; } });
+      return best;
+    };
+    curveEl.addEventListener('click', (e) => { if (e.target.closest('[data-slx]')) removeTone(st.act); });
+    const addBtn = el.querySelector('[data-act="addtone"]');
+    addBtn.addEventListener('click', (e) => { addTone(); if (e.detail) e.currentTarget.blur(); });
+    addBtn.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'mouse' || addBtn.disabled || !st.curve) return; morphFrom(st.curve); ghost = addSpot(true); renderCurve(); });
+    addBtn.addEventListener('pointerleave', () => { if (!ghost) return; if (ghost.of === st.curve) morphFrom(ghost.curve); ghost = null; renderCurve(); });
+    // the window losing focus ('release', as S.holdOn): its pointerup may never come
+    S.on('release', () => { unpend(); if (scrubbing !== null) end({ pointerId: scrubbing, type: 'pointercancel' }); });
 
     new ResizeObserver(() => drawWave()).observe(waveEl);
     let curveW = 0;   // relabel the curve when its on-screen width changes
     new ResizeObserver(() => { if (curveEl.clientWidth !== curveW && st.curve) { curveW = curveEl.clientWidth; renderCurve(); } }).observe(curveEl);
-    S.on('settings', () => { computeCurve(); render(); });
+    S.on('settings', () => { computeCurve(); render(); sync(); });   // sounding tones follow the 1/1
     // painting the spectrum reshapes the curve, the signal and the sounding tones
     let specQueued = false;
     S.on('spectrum', () => {
@@ -393,40 +352,37 @@ S.parts.beats = (() => {
     });
     S.on('theme', () => drawWave());   // the signal is painted on a canvas with the accent colour
     S.on('scale', () => { shareAct(); renderClock(); });
-    S.on('panic', () => { halt(); st.scrub = null; st.press = null; clearTimeout(st.blipping); st.blipping = null; markPlaying(); });
+    S.on('panic', () => { halt(); st.scrub = null; st.press = null; markPlaying(); });
     computeCurve();
-    renderRow();
     render();
   }
 
   // the ratios a position or the readout can name: every chip (everyday, the scale, typed ones, the
   // "+ more" dips) and 2/1
   const known = () => [...new Set([...S.CORE_RATIOS, ...S.scale, ...S.typed, ...DIPS.flatMap((g) => g.list), '2/1'])];
-  // a position on the curve sits on the 0.1¢ grid, exactly: 702.0 is not 3/2 (Snap reaches the ratios).
-  // Only the notes that lie on the grid are notes: 0 the 1/1, 1200 the 2/1, an EDO's step k\N (S.edoOf, as every
-  // note is named: 500.0 is 5\12, 240.0 1\5)
-  function gridNote(c) {
-    c = Math.round(c * 10) / 10;
-    if (c === 0) return [c, '1/1'];
-    if (c === CMAX) return [c, '2/1'];
-    const e = S.edoOf(c);
-    return [c, e ? S.edoKey(e[0], e[1]) : null];
-  }
+  // a place named as every note is, the way a tone read back from storage or the link is (noteAt: within S.EXACT of a
+  // ratio, of the 1/1 or 2/1, or an EDO's step k\N: 500.0 is 5\12, 240.0 1\5), else plain cents; one spelling live and
+  // reloaded. A position on the curve sits on the 0.1¢ grid first, exactly: 702.0 is not 3/2 (Snap reaches the ratios)
+  const placeNote = (c) => [c, noteAt(c)];
+  // Snap's dip: the nearest within 6¢ (two can lie closer than that: 21/16 and a dip from a cents slider)
+  const nearDip = (c) => (st.curve?.minima || []).reduce((b, m) => (Math.abs(m.c - c) < 6 && (!b || Math.abs(m.c - c) < Math.abs(b.c - c)) ? m : b), null);
+  const gridNote = (c) => placeNote(Math.round(c * 10) / 10);
   // a nudge (or arrow key), in tenths of a cent, moves a tone with a ratio part in its cents part: 3/2 nudged by 2¢ is the
   // note 3/2 + 2¢ (S.mixKey), − 2¢ gives 3/2 again, and 3/2 + 42¢ goes to 3/2 + 42.1¢. A tone without one (7\12, a curve
-  // position, the 1/1) moves on the grid (7\12 + 2¢ = 702.0¢). While "+" waits it adds a tone, stepped from the 1/1
+  // position, a dip with no name, a cents note) moves by the step from where it is, kept to S.CENTS_DIGITS as cents notes
+  // are (a dip at 466.94499913… + 0.1 is 467.04499913, not the grid's 467.0; 7\12 + 2¢ is 702.0)
   function nudgeAct(d) {
-    const t = st.act, str = t ? t.str : '1/1', step = Math.round(d * 10) / 10;
+    const t = st.act, str = t.str, step = Math.round(d * 10) / 10;
     const c = (str ? S.ratio(str).cents : t.c) + step, parts = str && S.noteParts(str);
-    if (!parts || parts[0] === '1/1' || c < 0 || c > CMAX) { moveAct(c); return; }
-    moveAct(c, S.mixKey(parts[0], S.roundC((parts[1] === '1/1' ? 0 : S.ratio(parts[1]).cents) + step)));
+    const k = parts && parts[0] !== '1/1' && c >= 0 && c <= CMAX && S.mixKey(parts[0], S.roundC((parts[1] === '1/1' ? 0 : S.ratio(parts[1]).cents) + step));
+    moveAct(...(k ? [c, k] : placeNote(S.roundC(S.clamp(c, 0, CMAX)))));
   }
-  // a scale note (rim, list row, piano key) moves the active tone there, or adds it while "+" waits
-  // the active tone and the selected note are one across tabs: what was selected while another page showed, and back
+  // a scale note (rim, list row, piano key) moves the tone there
+  // the tone and the selected note are one across tabs: what was selected while another page showed, and back
   function followNote() {
     noteDue = false;
     if (S.sel.note) rimPick(S.sel.note);
-    else if (st.act) { st.act = null; tonesChanged(); }
+    else renderClock();   // nothing selected: the tone stays
   }
   // a tone as a note: its own ratio, or a chip's note it is exactly on (a 12-TET chip on a tempered note of the
   // scale), else its cents
@@ -450,14 +406,64 @@ S.parts.beats = (() => {
     const str = tKey(st.act);
     if (str !== S.sel.note) S.select(str, 'beats');
   }
-  // the selected note (S.sel) moves the active tone there; whether it was picked on the rim (rim, list row, key)
-  // or inside is S.sel's, and renderClock rings the rim dot or the tone's own dot by it, as every view does
+  // the selected note (S.sel) moves the tone in hand there (a slider already on it is taken in hand instead: two on one
+  // note say nothing); whether it was picked on the rim (rim, list row, key) or inside is S.sel's, and renderClock rings
+  // the rim dot or the tone's own dot by it, as every view does
   function rimPick(s) {
     const c = S.ratio(s).cents;
-    if (st.act ? sameNote(st.act, s, c) : st.tones.length >= MAXT) { shareAct(); renderClock(); return; }
-    const oct = S.sel.oct;
-    moveAct(c, s, true);
+    if (sameNote(st.act, s, c) || c > CMAX) { shareAct(); renderClock(); return; }
+    const oct = S.sel.oct, there = st.tones.find((t) => sameNote(t, s, c));
+    if (there) take(there); else moveAct(c, s);
     S.setOct(oct);
+  }
+  // another slider in hand: the curve is now its roughness against the rest, so it changes, and it changes over
+  // MORPH ms (renderCurve), so it reads as the answer to the press
+  const MORPH = 150;
+  let morph = null;
+  function take(t) {
+    if (st.act === t) return;
+    if (st.curve) morph = { ds: st.curve.ds, max: st.curve.max, t0: performance.now() };
+    st.act = t;
+    tonesChanged();
+  }
+  // "+": a new slider where it sounds best with all the others, the curve's deepest dip that is no tone already (a unison),
+  // in hand; at most MAXT. addSpot finds it: the curve against all of them, left in st.curve (keep: the shown one is put back)
+  function addSpot(keep) {
+    const was = st.act, curve = st.curve, t = { c: 0, str: null };
+    st.act = t;   // not among the tones: the curve is against all of them
+    computeCurve();
+    const m = st.curve.minima.filter((x) => !st.tones.some((u) => Math.abs(u.c - x.c) < 2)).sort((a, b) => a.d - b.d)[0];
+    if (m) Object.assign(t, m.str ? tone(m.str) : { c: m.c, str: null });
+    else {   // no dip: the middle of the widest gap
+      const cs = [0, ...st.tones.map((u) => u.c).sort((a, b) => a - b), CMAX];
+      let g = 0;
+      for (let i = 1; i < cs.length - 1; i++) if (cs[i + 1] - cs[i] > cs[g + 1] - cs[g]) g = i;
+      const [c, str] = gridNote((cs[g] + cs[g + 1]) / 2);
+      Object.assign(t, { c, str });
+    }
+    if (keep) { const all = st.curve; st.act = was; st.curve = curve; return { t, curve: all, of: curve }; }
+    return t;
+  }
+  function addTone() {
+    if (st.tones.length >= MAXT) return;
+    const shown = ghost && ghost.of === st.curve ? ghost.curve : st.curve;   // the preview's curve is the one it adds with
+    ghost = null;
+    if (shown) morph = { ds: shown.ds, max: shown.max, t0: performance.now() };   // before the curve changes
+    const t = addSpot();
+    st.tones.push(t);
+    rowPlayed();
+    tonesChanged();
+  }
+  // a mouse over "+" shows, faint, the slider it would add, and the curve it would have (against all of them), morphing
+  // there and back; gone when it leaves or adds, or when the curve is recomputed (ghost.of: the curve it was made beside)
+  let ghost = null;
+  const morphFrom = (c) => { if (c) morph = { ds: c.ds, max: c.max, t0: performance.now() }; };
+  // ×: the slider in hand goes (never below MINT); the one before it in the order added is taken in hand
+  function removeTone(t) {
+    const i = st.tones.indexOf(t);
+    if (i < 0 || st.tones.length <= MINT) return;
+    st.tones.splice(i, 1);
+    if (st.act === t) take(st.tones[Math.max(0, i - 1)]); else tonesChanged();
   }
   // the selection into the row: an interval as its two notes, a note moves the active tone there
   function takeSel() {
@@ -465,32 +471,42 @@ S.parts.beats = (() => {
     if (S.sel.iv) takeIv(S.sel.iv);
     else if (S.sel.note) { synced = true; rimPick(S.sel.note); }
   }
-  // an interval as two keys held: its lower note, then its upper, active; the 1/1 muted unless it is the lower note. The
-  // lower folded into the octave, the upper above it while that is within CMAX (5/4 up to the 1/1 is 2/1), else
-  // folded too, as keys fold. The interval stays selected: the active tone is not the selected note (synced)
+  // an interval: the tone goes its size above the 1/1 (the note it makes there, S.sel.note; one octave exactly: the 2/1),
+  // so the curve holds it. The interval stays selected: the tone is not the selected note (synced)
+  // an interval (a list step, an interval chosen in another tab and taken by a press on the readout): the sliders become
+  // its two notes, the upper in hand. The lower folded into the octave, the upper above it while that is within CMAX (5/4
+  // up to the 1/1 is 2/1), else folded too, as keys fold. The interval stays selected: the tone in hand is not the selected
+  // note (synced)
   function takeIv(iv) {
     const lo = iv.low - 1200 * Math.floor(iv.low / 1200), [a, b] = iv.ends;
     const fold = (c) => ((c % 1200) + 1200) % 1200, near = (x, y) => Math.abs(fold(x - y + 600) - 600) < S.EXACT;
     const [ls, hs] = near(S.ratio(a).cents, lo) ? [a, b] : [b, a];
-    const hc = lo + iv.s.c, top = Math.abs(hc - CMAX) < S.EXACT;
-    const up = top ? { c: CMAX, str: '2/1', root: false } : { c: S.ratio(hs).cents, str: hs, root: false };
-    const low1 = ls === '1/1' && lo < S.EXACT;
-    const want = low1 ? [up] : [{ c: S.ratio(ls).cents, str: ls, root: false }, up];
-    st.mute1 = !low1;
-    st.tones = [st.tones[0], ...want.map((t) => st.tones.find((x) => !x.root && x.str === t.str && Math.abs(x.c - t.c) < S.EXACT) || t)];
-    st.act = st.tones[st.tones.length - 1];
+    const top = Math.abs(lo + iv.s.c - CMAX) < S.EXACT;
+    setSliders([ls, top ? '2/1' : hs]);
     synced = false; lastAct = st.act; lastC = st.act.c;
-    tonesChanged();
   }
-  // the row becomes the notes the keys hold, folded, the last pressed active. The 1/1 with other notes turns the first
-  // chip on, in whatever order pressed (the user, 2026-11-25: pressed last it became a 1/1 tone, pressed first the
-  // toggle); held alone it is a tone of its own, as the circle's 1/1 dot makes, the first chip muted, so one 1/1 sounds
+  // the sliders become these notes, in this order, the last in hand: a slider already on one stays the same slider.
+  // quiet: the keys, which draw it all once they pause (keysSoon)
+  function setSliders(strs, quiet) {
+    const keep = st.tones.slice(), next = strs.slice(0, MAXT).map((str) => {
+      const c = str === '2/1' ? CMAX : S.ratio(str).cents, i = keep.findIndex((t) => sameNote(t, str, c));
+      return i >= 0 ? keep.splice(i, 1)[0] : { c, str };
+    });
+    if (st.curve && next[next.length - 1] !== st.act) morph = { ds: st.curve.ds, max: st.curve.max, t0: performance.now() };
+    st.tones = next;
+    st.act = next[next.length - 1];
+    if (!quiet) tonesChanged();
+  }
+  // keys: one key moves the slider in hand to its note, folded (as a list row does); two or more held become the sliders,
+  // the last pressed in hand (the user's way to hear two notes of the scale beat). The keys sound themselves
   function rowFromKeys() {
-    const keys = S.keysNow(), strs = [...new Set(keys.map((k) => k.str))], alone = strs.length === 1 && strs[0] === '1/1';
-    const rest = (alone ? strs : strs.filter((s) => s !== '1/1')).slice(1 - MAXT), last = alone ? keys[keys.length - 1] : [...keys].reverse().find((k) => k.str !== '1/1');
-    st.mute1 = alone || !strs.includes('1/1');
-    st.tones = [st.tones[0], ...rest.map((str) => st.tones.find((t) => !t.root && t.str === str) || { c: S.ratio(str).cents, str, root: false })];
-    st.act = (last && st.tones.find((t) => !t.root && t.str === last.str)) || null;
+    const keys = S.keysNow(), strs = [...new Set(keys.map((k) => S.noteKey(k.str)))];
+    const last = keys.length && S.noteKey(keys[keys.length - 1].str);
+    if (strs.length >= MINT) { setSliders([...strs.filter((x) => x !== last), last], true); return; }
+    if (!last) return;
+    const c = S.ratio(last).cents, there = st.tones.find((t) => sameNote(t, last, c));
+    if (there) { if (there !== st.act) { if (st.curve) morph = { ds: st.curve.ds, max: st.curve.max, t0: performance.now() }; st.act = there; } return; }
+    Object.assign(st.act, { c, str: last });
   }
   // the keys of a chord land within milliseconds and sound must not wait for this: drawn once they pause, in pieces, so
   // a note coming in waits for one piece at most and the pieces still to come start over with what it changed
@@ -504,7 +520,7 @@ S.parts.beats = (() => {
       if (!keysRow) return;
       keysRow = false; due.curve = due.wave = due.clock = true;
       curveRun = null;
-      st.fromKeys = false; save(); picker.render(); renderRow(); sync(); st.fromKeys = true;
+      st.fromKeys = false; save(); sync(); st.fromKeys = true;
       shareAct();
       drawDue();
     });
@@ -522,63 +538,28 @@ S.parts.beats = (() => {
   function rowHeard() { if (st.fromKeys) { st.fromKeys = false; S.setOct(0); shareAct(); } }
   // the row sounds in its one octave, so the readout does too
   function rowPlayed() { rowHeard(); S.setOct(0); shareAct(); }
-  // the active tone to c cents above the 1/1 (str: its note, from a chip, a dip or a nudge; exact: a chip's value,
-  // kept as it is); with none
-  // active ("+" waiting) a new tone is added there
-  function moveAct(c, str = null, exact = false) {
-    c = S.clamp(c, 0, CMAX);
-    // a note keeps its exact cents (3/2: 701.955000865…, as it sounds)
-    [c, str] = str ? [S.ratio(str).cents, str] : exact ? [c, str] : gridNote(c);
+  // the tone in hand to c cents above the 1/1, as given (str: its note, from a note picked, a dip or a nudge; a note
+  // keeps its exact cents, 3/2: 701.955000865…, as it sounds). A position, not a place of its own, comes through gridNote
+  function moveAct(c, str = null) {
+    c = str ? S.ratio(str).cents : S.clamp(c, 0, CMAX);
     rowHeard();
-    if (!st.act) {
-      if (st.tones.length >= MAXT) return;
-      st.act = { c, str, root: false };
-      st.tones.push(st.act);
-      tonesChanged();
-      return;
-    }
-    const relit = st.act.str !== str || !str;
     Object.assign(st.act, { c, str });
-    if (relit) { picker.render(); renderRow(); }
     save();
     sync();
     renderSoon();
   }
-  // × (or the active tone's chip again): the tone before it becomes active, if it is not the 1/1; else
-  // "+" waits
-  function removeTone(t) {
-    const i = st.tones.indexOf(t);
-    if (i < 1) return;
-    st.tones.splice(i, 1);
-    if (st.act === t) st.act = st.tones[i - 1].root ? null : st.tones[i - 1];
-    tonesChanged();
-  }
-  // tones added, removed or another one made active: the curve is against a new set of tones
+  // the tone set anew (the link): all of it follows
   function tonesChanged() {
     st.fromKeys = false;
     save();
     computeCurve();
-    picker.render();
-    renderRow();
     sync();
     renderSoon();
   }
   const sync = () => [st.play, st.scrub, st.press].forEach((v) => v && v.sync());
 
-  // the 1/1 first, an on/off toggle (blue while it sounds); then a chip per tone in its prime colour (the
-  // active one filled, as its chip in the picker) with ×; then "+" (lit while it waits for a new tone)
-  let libOpen = false;   // kept until reload
-  function renderRow() {
-    S.keepFocus(rowEl, () => { S.patch(rowEl, st.tones.map((t, i) => {
-      if (t.root) return `<button class="chip tok-root${st.mute1 ? '' : ' on'}" data-mute1 aria-pressed="${!st.mute1}">1/1</button>`;
-      const r = t.str && S.ratio(t.str);
-      return `<span class="chip tok ${r ? r.cls : 'pt'}${t === st.act ? ' on' : ''}${rowDrag ? rowDrag.cls(t) : ''}" data-chip="${S.chipKey(t)}"><button data-tok="${i}"><span>${toneLabel(t)}</span></button><button class="tok-x" data-x="${i}" aria-label="Remove ${S.esc(t.str ? S.noteText(t.str) : `${S.fmtC(t.c)}¢`)}"><svg viewBox="0 0 8 8" aria-hidden="true"><path d="M1 1L7 7M7 1L1 7"/></svg></button></span>`;
-    }).join('') + (st.tones.length >= MAXT ? '' : `<button class="chip more add-tone${st.act ? '' : ' on'}" data-addtone aria-label="Add a tone"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 1V9M1 5H9"/></svg></button>`)
-      + `<button class="chip more lib-tog${libOpen ? ' open' : ''}" data-lib aria-expanded="${libOpen}"><span>Show library</span><span>Hide library</span></button>`); });   // patched: a chip under a finger stays the element pressed
-  }
-
   /* ---- sound ---- */
-  // one voice per tone; sync() follows the tone row (moved, added, removed tones)
+  // one voice per tone; sync() follows the tone as it moves
   // a painted amplitude as a sine's gain, as loud as that partial in the whole sound: every tone sounding at
   // startVoices' gain, its wave scaled to a peak of 1 (a PeriodicWave is normalised to its peak)
   let peakOf = { key: '', peak: 1 };
@@ -640,14 +621,6 @@ S.parts.beats = (() => {
     st.play.stop(); st.play = null;
     markPlaying();
   }
-  function blip() {
-    const vs = startVoices(), v = S.audio.solo('beats-blip', vs);
-    st.blipV = vs;
-    setTimeout(() => v.stop(), 750);
-    clearTimeout(st.blipping);
-    st.blipping = setTimeout(() => { st.blipping = null; markPlaying(); }, 1000);
-    markPlaying();
-  }
 
   /* ---- Sethares/Plomp–Levelt roughness ---- */
   // pairs: partials² of them (4096 at 64), but only near ones add anything: far ones are skipped before
@@ -686,7 +659,7 @@ S.parts.beats = (() => {
         // past the octave the note folds back: keep the cents, not the folded ratio
         if (Math.abs(x.cents - exact) < 0.01) { str = x.str; key = x.label; cls = x.cls; }
       }
-      best = { w: r.p + r.q, c: exact, str, key, cls };
+      best = { w: r.p + r.q, c: str ? exact : S.roundC(exact), str, key, cls };   // no note: cents as a cents note keeps them
     }
     return best;
   }
@@ -763,7 +736,7 @@ S.parts.beats = (() => {
     const shown = S.shownNote();   // an interval selected elsewhere: no tone and no mark
     const selTone = synced || S.sel.rim || !shown ? null : st.tones.find((t) => tKey(t) === shown) || null;
     const mark = !synced && !S.sel.rim && shown && !selTone ? shown : null;
-    const playing = !!(st.play || st.scrub || st.press || st.blipping), on = heard();
+    const playing = !!(st.play || st.scrub || st.press), on = heard();
     // picked on the rim: its rim dot (the tone moved off it by a nudge: the tone's dot again); inside: the tone's dot; nothing: none
     const rimSel = S.sel.rim && (!st.act || st.act.str === S.sel.note) ? S.sel.note : null;
     // data-r: a note sounding anywhere (a partial, a key, a row) lights its dot here too
@@ -790,25 +763,42 @@ S.parts.beats = (() => {
     S.clock(clockEl, { points, sel: mark, rimSel });
   }
 
+  // The picture, top down: a lane of the sliders' labels (each in its colour, the one in hand solid, with × while more
+  // than MINT are left; labels that would touch step down a row, as many as it takes: a hidden label would be a tone out of reach), the curve
+  // with a line from each label to the bottom (the one in hand thicker, with a dot where it meets the curve; the others
+  // stand in the unison dip they make), the
+  // dips' labels under the curve, the cent numbers. Labels are 14 px on screen at any width (k: drawing units per px)
   function renderCurve() {
-    const { xs, ds, max, minima } = st.curve;
-    // k = drawing units per screen pixel: labels are 14 px on screen (CSS, --kx) at any width, and the
-    // room below the curve is laid out in screen pixels too
+    if (!st.curve) return;
+    if (ghost && ghost.of !== st.curve) ghost = null;
+    const { xs, ds, max, minima } = ghost ? ghost.curve : st.curve;
+    const against = ghost ? st.tones : others();   // the preview's curve is against all of them
     const k = 640 / (curveEl.clientWidth || 640);
-    // The picture is always 180 units + 104 px tall; the curve takes as much of it as the dip labels
-    // leave free (the tallest curve that still labels as many dips as the 180-unit one)
-    const W = 640, top = 10, total = 180 + Math.round(104 * k), limit = total - 28 * k;   // labels end above the cent numbers
-    const sorted = [...minima].sort((a, b) => a.w - b.w || a.c - b.c);
-    // a dip label's width as drawn (its own font), and the panel's margin beside the picture, which labels may use
+    const W = 640, X = (c) => (c / CMAX) * W;
     const cs = getComputedStyle(curveEl), font = `600 ${cs.getPropertyValue('--fs-m').trim() || '14px'} ${cs.getPropertyValue('--sans')}`;
     const textW = (t) => S.textWidth(t, font);
     const cr = curveEl.getBoundingClientRect(), pr = (curveEl.closest('.panel') || curveEl).getBoundingClientRect();
     const mL = Math.max(0, cr.left - pr.left - 4) * k, mR = Math.max(0, pr.right - cr.right - 4) * k;   // 4 px clear of its edge
     const hits = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
-    const X = (c) => (c / CMAX) * W;
-    // labels sit below each dip; one that would touch a placed label or leader line steps down a row
-    // (dips have different heights, so rows don't line up: test the actual boxes). Simple ratios are
-    // placed first, so a crowded stretch keeps 5/4 and drops 13/12, not the other way round
+    // the lane: labels in pitch order, each in the first row where it touches none
+    const PH = 24 * k, ROWH = PH + 4 * k, XW = 18 * k, removable = st.tones.length > MINT;
+    const lab = (t) => { const r = t.str && S.ratio(t.str); return r && !S.isCents(r) ? r.label : `${S.fmtC(r ? r.cents : t.c)}¢`; };
+    const rowsEnd = [];
+    const pills = [...st.tones.map((t, i) => ({ t, i })), ...(ghost ? [{ t: ghost.t, i: -1, ghost: true }] : [])].sort((a, b) => a.t.c - b.t.c).map((p) => {
+      const on = p.t === st.act, w = textW(lab(p.t)) * k + 20 * k + (on && removable ? XW - 6 * k : 0);
+      const x0 = S.clamp(X(p.t.c) - w / 2, -mL, W + mR - w);
+      let row = rowsEnd.findIndex((end) => end + 4 * k <= x0);
+      if (row < 0) row = rowsEnd.length;
+      rowsEnd[row] = x0 + w;
+      return { ...p, on, w, x0, row };
+    });
+    const laneH = Math.max(1, rowsEnd.length) * ROWH + 4 * k, base = laneH;
+    const top = base + 10, total = base + 180 + Math.round(104 * k), limit = total - 28 * k;   // dip labels end above the cent numbers
+    // the dips: not where a slider stands (its unison: its label is in the lane), simplest first
+    const sorted = minima.filter((m) => ![...against, ...(ghost ? [ghost.t] : [])].some((t) => Math.abs(t.c - m.c) < 0.5)).sort((a, b) => a.w - b.w || a.c - b.c);
+    // dip labels sit below each dip; one that would touch a placed label or leader line steps down a row (dips have
+    // different heights, so rows don't line up: test the actual boxes). Simple ratios are placed first, so a crowded
+    // stretch keeps 5/4 and drops 13/12, not the other way round
     function layout(H) {
       const Y = (d) => H - (d / max) * (H - top);
       // lowest point of the curve between x0 and x1 (largest y), so a label clears it across its width
@@ -816,7 +806,7 @@ S.parts.beats = (() => {
       const boxes = [], lines = [];
       let out = '', shown = 0;
       sorted.forEach((m) => {
-        const key = m.key;
+        const key = m.key, i = minima.indexOf(m);
         const x = X(m.c), y = Y(m.d), w = (textW(key) + 4) * k;
         const tx = S.clamp(x, w / 2 - mL, W + mR - w / 2);   // a label at either end stays inside the panel
         const ty0 = Math.max(y + 22 * k, low(x - w / 2, x + w / 2) + 20 * k);
@@ -828,36 +818,51 @@ S.parts.beats = (() => {
           place = { ty, box, line };
           break;
         }
-        if (!place) { out += `<g class="min ${m.cls}"><circle cx="${x}" cy="${y}" r="2.6"><title>${key}</title></circle></g>`; return; }
+        if (!place) { out += `<g class="min ${m.cls}" data-dip="${i}"><circle cx="${x}" cy="${y}" r="${2.6 * k}"><title>${key}</title></circle></g>`; return; }
         const { ty, box, line } = place;
         boxes.push(box);
         if (line) lines.push(line);
         shown++;
-        out += `<g class="min ${m.cls}"><circle cx="${x}" cy="${y}" r="${2.6 * k}"/>
-          ${line ? `<line x1="${x}" y1="${y + 3}" x2="${x}" y2="${ty - 14 * k}"/>` : ''}<text x="${tx}" y="${ty}">${key}</text></g>`;
+        // the label is pressable: the tone in hand goes to its dip (a box behind it takes the press between its letters)
+        out += `<g class="min ${m.cls}" data-dip="${i}"><circle cx="${x}" cy="${y}" r="${2.6 * k}"/>
+          ${line ? `<line x1="${x}" y1="${y + 3}" x2="${x}" y2="${ty - 14 * k}"/>` : ''}<rect class="hit" x="${box.x0}" y="${box.y0}" width="${box.x1 - box.x0}" height="${box.y1 - box.y0}"/><text x="${tx}" y="${ty}">${key}</text></g>`;
       });
       return { H, Y, out, shown };
     }
-    let L = layout(180);
-    for (let h = Math.floor(total - 50 * k); h > 180; h -= 4) {
+    let L = layout(base + 180);
+    for (let h = Math.floor(total - 50 * k); h > base + 180; h -= 4) {
       const t = layout(h);
       if (t.shown >= L.shown) { L = t; break; }
     }
     const { H, Y } = L;
+    // another slider just taken in hand: the curve goes from the old one's shape to the new over MORPH ms
+    const p = morph ? Math.min(1, (performance.now() - morph.t0) / MORPH) : 1;
+    const yAt = (i) => (p < 1 && morph.ds.length === ds.length ? H - ((1 - p) * morph.ds[i] / morph.max + p * ds[i] / max) * (H - top) : Y(ds[i]));
+    if (p < 1) requestAnimationFrame(renderCurve); else morph = null;
     let path = '';
-    xs.forEach((c, i) => (path += (i ? 'L' : 'M') + X(c).toFixed(1) + ' ' + Y(ds[i]).toFixed(1)));
-    let s = `<svg viewBox="0 0 ${W} ${total}" class="curve-svg">`;
+    xs.forEach((c, i) => (path += (i ? 'L' : 'M') + X(c).toFixed(1) + ' ' + yAt(i).toFixed(1)));
+    let svg = `<svg viewBox="0 0 ${W} ${total}" class="curve-svg">`;
     // cent numbers every 100¢, or every 200 / 300¢ when they would be under 40 px apart (phones)
     const every = [1, 2, 3].find((n) => X(n * 100) / k >= 40) || 4;
-    for (let i = 0; i <= 12; i++) s += `<line class="grid" x1="${X(i * 100)}" x2="${X(i * 100)}" y1="${top}" y2="${H}"/>${i % every || i === 12 ? '' : `<text class="gl" x="${X(i * 100)}" y="${total - 4 * k}">${i * 100}</text>`}`;
-    s += `<path class="fillarea" d="${path}L${W} ${H}L0 ${H}Z"/><path class="line" d="${path}"/>` + L.out;
-    // the other tones stand on the axis as short marks in their colour; the active one is the cursor
-    others().forEach((t) => { if (t.c <= CMAX) s += `<line class="tone-mark ${t.str ? S.ratio(t.str).cls : 'pt'}" x1="${X(t.c)}" x2="${X(t.c)}" y1="${H - 8 * k}" y2="${H}"/>`; });
-    if (st.act) {
-      const cx = X(st.act.c), cy = Y(curveAt(st.act.c, others(), partials()));
-      s += `<line class="cursor" x1="${cx}" x2="${cx}" y1="${top}" y2="${H}"/><circle class="cursor-dot" cx="${cx}" cy="${cy}" r="6"/>`;
-    }
-    curveEl.innerHTML = s + '</svg>';
+    const axis = total - 20 * k;   // the lines run through the dip labels' room under the curve to the cent numbers, so those read as the curve's
+    for (let i = 0; i <= 12; i++) svg += `<line class="grid" x1="${X(i * 100)}" x2="${X(i * 100)}" y1="${top}" y2="${axis}"/>${i % every || i === 12 ? '' : `<text class="gl" x="${X(i * 100)}" y="${total - 4 * k}">${i * 100}</text>`}`;
+    svg += `<path class="fillarea" d="${path}L${W} ${H}L0 ${H}Z"/><path class="line" d="${path}"/>` + L.out;
+    // the sliders: the others first, the one in hand on top
+    const cy = (c) => Y(curveAt(c, against, partials()));
+    pills.sort((a, b) => a.on - b.on);
+    const clsOf = (t) => (t.str ? S.ratio(t.str).cls : 'pt');
+    pills.forEach(({ t, on, row, ghost: g }) => {   // each line from its label to the bottom, under every label
+      const x = X(t.c), dot = ghost ? g : on;   // while previewing, the new one stands on the curve, not the one in hand
+      svg += `<g class="sl ${clsOf(t)}${on ? ' on' : ''}${g ? ' ghost' : ''}"><line x1="${x}" x2="${x}" y1="${row * ROWH + 2 * k + PH}" y2="${axis}"/>${dot ? `<circle class="sl-dot" cx="${x}" cy="${cy(t.c)}" r="${2.6 * k}"/>` : ''}</g>`;
+    });
+    pills.forEach(({ t, i, on, w, x0, row, ghost: g }) => {
+      const y0 = row * ROWH + 2 * k;
+      svg += `<g class="sl ${clsOf(t)}${on ? ' on' : ''}${g ? ' ghost' : ''}"${g ? '' : ` data-sl="${i}"`}>
+        <rect x="${x0}" y="${y0}" width="${w}" height="${PH}" rx="${PH / 2}"/><text x="${x0 + 10 * k}" y="${y0 + PH / 2}" dy="${S.DY_SANS}">${lab(t)}</text>
+        ${on && removable ? `<g class="sl-x" data-slx><rect x="${x0 + w - XW - 4 * k}" y="${y0}" width="${XW + 4 * k}" height="${PH}"/><path d="M${x0 + w - XW + 1 * k} ${y0 + PH / 2 - 4 * k}l${8 * k} ${8 * k}m0 ${-8 * k}l${-8 * k} ${8 * k}"/><title>Remove</title></g>` : ''}</g>`;
+    });
+    curveEl.innerHTML = svg + '</svg>';
+    el.querySelector('[data-act="addtone"]').disabled = st.tones.length >= MAXT;
   }
 
   function drawWave() {
@@ -916,7 +921,7 @@ S.parts.beats = (() => {
 
   // the pulses only animate while the tones are actually sounding
   function markPlaying() {
-    const on = !!(st.play || st.scrub || st.press || st.blipping || S.keysNow().length);
+    const on = !!(st.play || st.scrub || st.press || S.keysNow().length);
     beatsEl.classList.toggle('playing', on);
     if (on && !pulseRaf) pulseRaf = requestAnimationFrame(drawPulses);
     renderClock();
@@ -925,7 +930,7 @@ S.parts.beats = (() => {
   // row draws its own
   let pulseRaf = 0, rowMeta = [];
   function drawPulses() {
-    const vs = st.play || st.scrub || st.press || (st.blipping && st.blipV);
+    const vs = st.play || st.scrub || st.press;
     const rows = beatsEl.querySelectorAll('.brow[data-i]');
     if (!vs || !vs.phase) {
       pulseRaf = 0;
@@ -1086,9 +1091,9 @@ S.parts.beats = (() => {
   return {
     mount,
     stop: () => halt && halt(),
-    // the tones for the link: after the 1/1, {c, str} each; act its index (0: none), mute1
-    state: () => ({ tones: st.tones.slice(1).map((t) => ({ c: t.c, str: t.str })), act: Math.max(0, st.tones.indexOf(st.act)), mute1: st.mute1 }),
-    setState: (o) => { setTones(o.tones, o.act, o.mute1); store(); if (el) tonesChanged(); },
+    // the tones for the link, {c, str} each, and the one in hand (its index); none while they are the default
+    state: () => (isDefault() ? { tones: [], act: 0 } : { tones: st.tones.map((t) => ({ c: t.c, str: t.str })), act: st.tones.indexOf(st.act) }),
+    setState: (o) => { setTones(o.tones, o.act); store(); if (el) tonesChanged(); },
     playSel: () => { takeSel(); return S.playSel(); },   // Enter: the readout's selection, as every view; taken into the row as a press on it is
     onKeyDown(code, e) {
       const step = e.shiftKey ? 10 : e.altKey ? 0.1 : 1;

@@ -997,28 +997,17 @@ button.axis-pick[aria-expanded="true"] { border-color: var(--accent); background
 /* ---------- beats (inside the Harmonics tab) ---------- */
 .harm-main { display: flex; flex-direction: column; gap: var(--sp); min-width: 0; }   /* Harmonics and Roughness, the side panel beside both */
 .beats-part { display: flex; flex-direction: column; gap: var(--sp); }
-/* Beats: the tones, one chip each (the active one filled), × to take one out, + to add one */
-.tone-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-s); min-width: 0; user-select: none; -webkit-user-select: none; }
+/* a removable chip (the Spiral's runs): its label, ×; the chosen one filled */
 .chip.tok { display: inline-flex; align-items: center; padding: 0; gap: 0; max-width: 100%; }
 .chip.tok > button { align-self: stretch; min-width: 0; border: 0; background: none; color: inherit; font: inherit; font-variant-numeric: tabular-nums; padding: 0 11px; border-radius: 999px; touch-action: none; }
-.chip.tok > [data-tok] { padding-right: 11px; }
-.chip.tok > :is([data-tok], [data-run], .run-x) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }   /* a swipe scrolls; a chip moves after a hold (S.chipDrag) */
-.chip.tok > [data-tok] { touch-action: pan-y; }
+.chip.tok > :is([data-run], .run-x) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }   /* a swipe scrolls; a chip moves after a hold (S.chipDrag) */
 :is(.chip.tok.sp-run > button, .chip.tok > .tok-x) { touch-action: manipulation; }   /* tapped only (Spiral's runs, every ×), so a swipe scrolls; Spiral's count still drags */
 .chip.tok > button:has(+ .tok-x) { padding-right: 0; box-sizing: content-box; min-width: var(--tok-min); text-align: left; }   /* the label beside ×: as wide as any the line gives, left-aligned */
-/* the widest label the line gives as it slides across the Beats curve ("101\120", 59.7 px in the chip font, measured over
-   every 0.1¢ from 0 to 1200; "1199.9¢" and "0.1000¢" 57.2), so the active tone's chip keeps its width and its row doesn't
-   move while it slides, its cents written as everywhere */
+/* the label's least width beside × (once the widest a Beats tone gave as it slid: "101\120", 59.7 px) */
 .chip.tok { --tok-min: 60px; }
 .chip.tok .tok-x { display: inline-flex; align-items: center; justify-content: center; width: 8px; padding: 0 15px 0 4px; box-sizing: content-box; flex: none; }   /* 4 px from the label; its size beside a label of many lines too */
 .chip.tok .tok-x svg { width: 8px; height: 8px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 .chip.tok:not(.on) .tok-x { color: var(--ink-3); }
-/* the curve held: the active chip keeps its size, its label cut or left-aligned inside (beats.js lockRow) */
-.tone-row.hold .chip.tok.on { box-sizing: border-box; width: var(--tok-w); height: var(--tok-h); flex: none; }
-.tone-row.hold .chip.tok.on > [data-tok] { flex: 1 1 0; min-width: 0; text-align: left; }
-.tone-row.hold .chip.tok.on > [data-tok] > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--tok-lines, 1); line-clamp: var(--tok-lines, 1); overflow: hidden; overflow-wrap: anywhere; }
-/* the 1/1: an on/off toggle like Snap, in chip size (blue while it sounds) */
-.chip.tok-root.on { background: var(--accent); border-color: transparent; color: var(--accent-ink); }
 .chip.tok.held { background: var(--c, var(--accent)); color: #fff; border-color: transparent; }   /* pressed: it sounds, solid as every button that sounds */
 .chip.tok.held .tok-x { color: inherit; }
 .chip:is(.pt, .et):not(.pm):is(.on, .held) { color: var(--panel); }   /* solid graphite or silver: the panel's colour on it (white would vanish on dark mode's silver) */
@@ -1028,20 +1017,20 @@ button.axis-pick[aria-expanded="true"] { border-color: var(--accent); background
 .chip.tok:is(.lift, .drag) { position: relative; z-index: 1; scale: 1.08; box-shadow: var(--lift); cursor: grabbing; }
 .chips-moving { cursor: grabbing; }   /* the row holds the pointer while a chip moves (S.chipDrag), so the cursor is its */
 .chip.tok.settle { position: relative; z-index: 1; }
-.chip.add-tone { width: 28px; padding: 0; display: inline-grid; place-items: center; }   /* a circle, the + drawn (a glyph sits off centre) */
+.chip.add-tone { width: 28px; padding: 0; display: inline-grid; place-items: center; }   /* a circle, the + drawn (a glyph sits off centre; the Spiral's "Add a run") */
 .chip.add-tone svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 .chip.add-tone.on { --c: var(--accent); }
-.curve-svg .tone-mark { stroke: var(--c); stroke-width: 3; stroke-linecap: round; }
-/* the tile, top down: chips, played notes, readout, nudges and Snap, curve, signal and pairs */
+/* the tile, top down: nudges and Snap, the curve, signal and pairs */
 .beats-head { display: flex; flex-direction: column; gap: var(--sp); }
 
-/* the chips in a tile of their own (what the tones are chosen from), above the played notes; "+ more"
-   opens inside it, under a line, not as a second box */
-.beats-pick, .sp-pick { padding: var(--sp-s); border-radius: 12px; border: 1px solid var(--line-2); background: var(--panel-2); }
-.beats-pick .library, .sp-pick .library { padding: var(--sp-s) 0 0; border: 0; border-top: 1px solid var(--line-2); border-radius: 0; background: none; }
+/* the chips in a tile of their own (what the runs are chosen from); "+ more" opens inside it, under a line, not as a
+   second box */
+.sp-pick { padding: var(--sp-s); border-radius: 12px; border: 1px solid var(--line-2); background: var(--panel-2); }
+.sp-pick .library { padding: var(--sp-s) 0 0; border: 0; border-top: 1px solid var(--line-2); border-radius: 0; background: none; }
 /* the nudges, then Snap at the right end (on its own line when narrow, still right) */
 .beats-tools { display: flex; align-items: center; gap: var(--sp-s); flex-wrap: wrap; }
-.beats-tools [data-act="snap"] { margin-left: auto; }
+.beats-end { display: flex; gap: var(--sp-s); margin-left: auto; }   /* "+" and Snap at the right end, wrapping together */
+.add-sl svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 .beats-tools .nudges { margin: 0; }
 @media (max-width: 359px) { .nudge { padding: 0 6px; } }   /* 320 px phones: six nudges with 8 px sides are 20 px wider than the panel */
 .beats-tools .nudge { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }   /* held = repeat; a swipe scrolls (the browser cancels the press) */
@@ -1054,8 +1043,30 @@ button.axis-pick[aria-expanded="true"] { border-color: var(--accent); background
 .curve-svg .min circle { fill: var(--c); }
 .curve-svg .min text { fill: var(--c); font: 600 calc(var(--fs-m) * var(--kx, 1)) var(--sans); font-variant-numeric: tabular-nums; text-anchor: middle; }
 .curve-svg .min line { stroke: var(--c); stroke-width: 1; }
-.curve-svg .cursor { stroke: var(--accent); stroke-width: 1.5; }
-.curve-svg .cursor-dot { fill: var(--accent); stroke: var(--panel); stroke-width: 2; }
+/* the sliders (beats.js renderCurve): a label in the lane above the curve, in the tone's colour (the one in hand solid,
+   white text, its × red when pointed at), a line down from it: the others' thin to the axis, the one in hand's to its dot on
+   the curve, which takes the sounding ring while the tones sound */
+.curve-svg .sl :is(rect, text) { cursor: pointer; }
+.curve-svg .sl > rect { fill: var(--panel); stroke: color-mix(in srgb, var(--c) var(--edge-w), transparent); stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: var(--tr); }
+.curve-svg .sl > text { fill: var(--c); font: 600 calc(var(--fs-m) * var(--kx, 1)) var(--sans); font-variant-numeric: tabular-nums; }
+.curve-svg .sl > line { stroke: var(--c); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.curve-svg .sl.on > line { stroke-width: 2; }
+.curve-svg .sl.on > rect { fill: var(--c); stroke: none; }
+.curve-svg .sl.on > text { fill: #fff; }
+.curve-svg .sl.on.pt:not(.pm) > text { fill: var(--panel); }   /* solid graphite or silver: the panel's colour on it, as a chip */
+.curve-svg .sl.on.pt:not(.pm) .sl-x:not(:hover) path { stroke: var(--panel); }
+.curve-svg .sl-dot { fill: var(--c); }   /* as the dips' dots: the same size, no edge */
+.curve-svg .sl.ghost { opacity: var(--faint-w); pointer-events: none; }   /* where "+" would add one, while pointed at */
+.curve-svg .sl-x { cursor: pointer; }
+.curve-svg .sl-x rect { fill: transparent; }
+.curve-svg .sl-x path { fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+@media (hover: hover) {
+  .curve-svg .sl:not(.on):has(> rect:hover, > text:hover) > rect { stroke: var(--c); fill: color-mix(in srgb, var(--c) var(--on-w), var(--panel)); }
+  .curve-svg .sl-x:hover path { stroke: var(--bad); }
+}
+/* a dip's label goes there when pressed */
+.curve-svg .min[data-dip] { cursor: pointer; }
+.curve-svg .min .hit { fill: transparent; }
 .wave-head { display: flex; align-items: center; justify-content: space-between; }
 .wave { width: 100%; height: 110px; display: block; border-radius: 12px; background: var(--panel-2); }
 /* Signal and the partial pairs under the curve, side by side; the pairs go below the signal when narrow: side by side only
@@ -1390,7 +1401,7 @@ html { -webkit-tap-highlight-color: transparent; }
 .sp-dot.pt { fill: var(--panel); stroke: var(--c); stroke-width: 1.5; }
 .sp-dot.sel { stroke: var(--accent); stroke-width: 3; }
 .sp-dot.hot { stroke: var(--sounding); stroke-width: 2; }
-.sp-pick .ratio-in, .beats-pick .ratio-in { width: 140px; }   /* takes cents and k\N too */
+.sp-pick .ratio-in { width: 140px; }   /* takes cents and k\N too */
 /* the path's runs: one chip per run (count × interval), the chosen one filled; + adds a run */
 .sp-runs { flex-wrap: wrap; gap: var(--sp-s); }
 .sp-run .arr { width: 12px; height: 12px; vertical-align: -1px; margin-right: 2px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transform: rotate(-90deg); }
