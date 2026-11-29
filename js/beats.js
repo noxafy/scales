@@ -7,7 +7,7 @@ S.parts.beats = (() => {
   const WINDOWS = [0.1, 0.5, 2];
   const CMAX = 1200;   // one octave, 1/1 to 2/1, as everywhere: past it the circle and the names would fold
   // the step buttons and the keys that do the same
-  const NUDGES = [[-10, 'Shift+←'], [-1, '←'], [-0.1, 'Alt+←'], [0.1, 'Alt+→'], [1, '→'], [10, 'Shift+→']];
+  const NUDGES = [[-1, '←'], [-0.1, 'Alt+←'], [0.1, 'Alt+→'], [1, '→']];   // ±10 went (the user, 2026-11-30): Shift+arrow keys still step 10
   // "+ more": every dip the curve labels for some spectrum preset (each shape at 8 or 16 partials,
   // 1/1 at C3, C4 or C5), apart from the everyday chips.
   const DIPS = [

@@ -1027,12 +1027,12 @@ button.axis-pick[aria-expanded="true"] { border-color: var(--accent); background
    second box */
 .sp-pick { padding: var(--sp-s); border-radius: 12px; border: 1px solid var(--line-2); background: var(--panel-2); }
 .sp-pick .library { padding: var(--sp-s) 0 0; border: 0; border-top: 1px solid var(--line-2); border-radius: 0; background: none; }
-/* the nudges, then Snap at the right end (on its own line when narrow, still right) */
+/* the nudges, then "+" and Snap at the right end, one line down to 320 px phones */
 .beats-tools { display: flex; align-items: center; gap: var(--sp-s); flex-wrap: wrap; }
 .beats-end { display: flex; gap: var(--sp-s); margin-left: auto; }   /* "+" and Snap at the right end, wrapping together */
 .add-sl svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 .beats-tools .nudges { margin: 0; }
-@media (max-width: 359px) { .nudge { padding: 0 6px; } }   /* 320 px phones: six nudges with 8 px sides are 20 px wider than the panel */
+@media (max-width: 359px) { .nudge { padding: 0 4px; } }   /* 320 px phones: the four nudges, "+" and Snap on one line (with 8 px sides, 12 px short) */
 .beats-tools .nudge { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }   /* held = repeat; a swipe scrolls (the browser cancels the press) */
 .curve { margin-top: 4px; }
 .curve-svg { width: 100%; height: auto; display: block; cursor: ew-resize; touch-action: none; user-select: none; -webkit-user-select: none; overflow: visible; }
