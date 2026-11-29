@@ -434,7 +434,7 @@ main { max-width: 1320px; margin: 0 auto; padding: var(--bar-top) var(--sp) var(
   body.drawer-open { --drawer-x: 0px; }
   body.drawer-drag { transition: none; }
   /* the readout of the view, pinned to the window's bottom, in thumb's reach */
-  main { padding-bottom: calc(var(--pin-h, 80px) + 52px); }   /* clears the bar and the drawer's tab */
+  main { padding-bottom: calc(var(--pin-h, 80px) + 36px); }   /* scrolled to the end, the last tile just clears the drawer's tab (36 px over the bar); a gutter more scrolled pages that fit by a few pixels */
   .pinbar {
     display: flex; align-items: center; gap: 12px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 26;
     padding: 8px var(--sp) calc(8px + env(safe-area-inset-bottom, 0px)); min-height: 60px;
