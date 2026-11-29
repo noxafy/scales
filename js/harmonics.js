@@ -101,20 +101,17 @@ S.views.harmonics = (() => {
   }
 
   /* ---- painting the spectrum ---- */
-  // the bar being painted sounds its partial alone, as loud as it is painted (as its number does at full
-  // height), and follows the stroke from bar to bar; while anything else sounds (a held key, Play, Chord) it keeps
-  // quiet and that sound takes the new spectrum instead
-  const PAINT_GAIN = S.gainOf(1);
+  // while painting, the 1/1 sounds with the spectrum as it is painted, as Play does: one pitch, its sound changing (the
+  // user's test, 2026-11-29: each bar sounding its own partial made the bars read as pitches). While anything else sounds
+  // (a held key, Play, Chord) it keeps quiet and that sound takes the new spectrum instead
   function paintable() {
-    let painting = false, rects = [], voice = null, vn = 0;
-    const sound = (n, a) => {
-      if (n !== vn) {
-        if (voice) { voice.stop(); hot(vn, false); }
-        voice = S.audio.press(() => S.audio.tone(n * f0(), { amps: [1], gain: PAINT_GAIN * a, own: true }));
-        vn = n; hot(n, true);
-      } else voice.setGain(PAINT_GAIN * a);
+    let painting = false, rects = [], voice = null;
+    const sound = () => {
+      if (voice) return;
+      voice = S.audio.press(() => S.audio.tone(f0()));   // follows the spectrum by itself (S.audio.retone)
+      S.markScale(['1/1'], true);
     };
-    const quiet = () => { if (voice) { voice.stop(); hot(vn, false); } voice = null; vn = 0; };
+    const quiet = () => { if (voice) { voice.stop(); S.markScale(['1/1'], false); } voice = null; };
     const paintAt = (e) => {
       for (const r of rects) {
         if (e.clientX >= r.left && e.clientX < r.right) {
@@ -124,7 +121,7 @@ S.views.harmonics = (() => {
           amps()[r.n - 1] = a;
           r.fill.style.height = a * 100 + '%';
           r.col.classList.toggle('silent', a === 0);
-          if (S.audio.othersSound(voice)) quiet(); else sound(r.n, a);
+          if (S.audio.othersSound(voice)) quiet(); else sound();
           break;
         }
       }
