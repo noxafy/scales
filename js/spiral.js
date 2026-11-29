@@ -393,7 +393,7 @@ S.parts.spiral = (() => {
   const ivText = (t) => { if (!textMemo.has(t)) { if (textMemo.size > MEMO) textMemo.clear(); textMemo.set(t, S.ivText(step(t))); } return textMemo.get(t); };   // as every chip (S.ivText)
   const clsMemo = new Map();
   const ivCls = (t) => {
-    if (!clsMemo.has(t)) { const s = step(t); clsMemo.set(t, s.r && !s.m ? S.ratio(S.qNote(s.r)).cls : 'pt'); }
+    if (!clsMemo.has(t)) { const s = step(t); clsMemo.set(t, s.m ? 'pt pm' : s.r ? S.ratio(S.qNote(s.r)).cls : 'pt'); }   // mixed: brown
     return clsMemo.get(t);
   };
   // shown by one of the picker's chips that are always there (the everyday ones, the scale's, typed ratios)
@@ -496,8 +496,8 @@ S.parts.spiral = (() => {
   function segHTML(g, ns, i, extra = '', cur = curSteps()) {   // cur: the chosen run's steps, found once per drawing (per step: 9999² for 9999 runs)
     const s = ns[i + 1].s, c0 = ns[i].c, c1 = ns[i + 1].c, d = shapeOf(g, c0, c1), fill = isMass(g, c0, c1);
     const [cur0, cur1] = cur;
-    return `<g class="sp-seg ${ivCls(s.t)}${s.r ? '' : ' temp'}${i >= cur0 && i < cur1 ? ' cur' : ''}${st.at.seg === i ? ' sel' : ''}${extra}" data-i="${i}"><title>${ns[i + 1].down ? '↓' : '↑'} ${s.r && s.t.includes('*') ? S.fmtMonzo(s.r) : s.t}</title>`
-      + (fill ? `<path class="sp-fill" d="${d}"/>` : `<path class="sp-band" d="${d}"/>${s.r ? '' : `<path class="sp-in" d="${d}"/>`}<path class="sp-hit" d="${d}"/>`) + '</g>';
+    return `<g class="sp-seg ${ivCls(s.t)}${s.r && !s.m ? '' : ' temp'}${i >= cur0 && i < cur1 ? ' cur' : ''}${st.at.seg === i ? ' sel' : ''}${extra}" data-i="${i}"><title>${ns[i + 1].down ? '↓' : '↑'} ${s.r && s.t.includes('*') ? S.fmtMonzo(s.r) : s.t}</title>`
+      + (fill ? `<path class="sp-fill" d="${d}"/>` : `<path class="sp-band" d="${d}"/>${s.r && !s.m ? '' : `<path class="sp-in" d="${d}"/>`}<path class="sp-hit" d="${d}"/>`) + '</g>';
   }
   // the runs drawn as masses: [run, first step, steps]
   function massRuns(g, ns) {
@@ -543,7 +543,7 @@ S.parts.spiral = (() => {
       if (masses[mi] && masses[mi][1] === i) {   // a run drawn as one shape, in its interval's colour
         const [r, i0, k] = masses[mi++], t = st.path[r].t;
         const d = shapeOf(g, cs[i0], cs[i0 + k]), band = !isMass(g, cs[i0], cs[i0 + k]);   // dense: its band, hollow when tempered
-        const m = `<g class="sp-mass ${ivCls(t)}${band && !ns[i0 + 1].s.r ? ' temp' : ''}${r === st.t ? ' cur' : ''}" data-mass="${r}" data-from="${i0}">${band ? `<path class="sp-band" d="${d}"/>${ns[i0 + 1].s.r ? '' : `<path class="sp-in" d="${d}"/>`}<path class="sp-hit" d="${d}"/>` : `<path class="sp-fill" d="${d}"/>`}</g>`;
+        const m = `<g class="sp-mass ${ivCls(t)}${band && !(ns[i0 + 1].s.r && !ns[i0 + 1].s.m) ? ' temp' : ''}${r === st.t ? ' cur' : ''}" data-mass="${r}" data-from="${i0}">${band ? `<path class="sp-band" d="${d}"/>${ns[i0 + 1].s.r && !ns[i0 + 1].s.m ? '' : `<path class="sp-in" d="${d}"/>`}<path class="sp-hit" d="${d}"/>` : `<path class="sp-fill" d="${d}"/>`}</g>`;
         if (r === st.t) top += m; else segs += m;
         i = i0 + k - 1;
         continue;

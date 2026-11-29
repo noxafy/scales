@@ -464,7 +464,7 @@
     const key = S.mixKey(rk, b.str);
     if (key !== str) return S.ratio(key);
     const sg = down ? '−' : '+';
-    return { str, n: null, d: null, temp: true, mix: true, rpart: a, tpart: b, down, tshown: t, cents: S.fold(a.cents + b.cents), cls: 'pt',
+    return { str, n: null, d: null, temp: true, mix: true, rpart: a, tpart: b, down, tshown: t, cents: S.fold(a.cents + b.cents), cls: 'pt pm',   // hollow as tempered, brown (pm)
       label: `${a.label} ${sg} ${t.label}`, wide: `${S.wideLabel(a)} ${sg} ${t.label}`, tip: t.tip ? `${a.label} ${sg} ${t.tip}` : '' };
   };
   // a tempered note's key the other way round, folded: 1200¢ minus it (edo12:1 is edo12:11, c42 is c1158)
