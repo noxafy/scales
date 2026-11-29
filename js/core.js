@@ -840,8 +840,9 @@
   // the same interval for people (S.qTyped), within a label's digits: what a list row or step puts into a step field
   S.stepTyped = (a, b, wrap, digits) => (wrap && a.str === b.str) || a.temp || b.temp
     ? S.caretText(S.stepText(a, b, wrap)) : S.qTyped(S.qFold(S.qMul(b.e, a.e, -1)).e, digits);
-  // the step fields (Cycle, Spiral): field -> put(text). While one has the focus, a press on a scale list
-  // row or step puts that interval into it (a row: its note above the 1/1) instead of picking it
+  // the step fields (Cycle, Spiral): field -> put(text). While one has the focus (or put.open() says it is open: the
+  // Cycle's, opened unfocused on touch), a press on a scale list row or step puts that interval into it (a row: its note
+  // above the 1/1) instead of picking it
   S.stepFields = new Map();
 
   // The scale: one list of ratios for the whole app. Every tab adds to it ("Add to scale"), its

@@ -367,6 +367,7 @@ S.parts.cycle = (() => {
     });
     // while the field is open, a scale list row or step puts its interval into it
     const put = (txt) => { editIn.value = txt; editIn.classList.remove('bad'); apply(); };
+    put.open = () => open && !!el.offsetParent;   // open unfocused (touch) counts too, while the Cycle shows
     S.stepFields.set(editIn, put);
     // a selected step or inner interval opens its field, focused (the user): an arc's press keeps the focus
     // there, as a label's does. On touch the field opens unfocused, so the keyboard doesn't jump up on every

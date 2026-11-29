@@ -1028,19 +1028,23 @@
     // A touch may turn into a scroll (pan-y): the browser then cancels the pointer (or the finger glides on
     // first), so a touch picks its row only when it is let go there
     // a press that puts its interval into a step field keeps that field's focus
-    const into = (e) => !(e && e.target.closest && e.target.closest('button')) && S.stepFields.get(document.activeElement);
+    // (or one open without it: the Cycle's on touch opens unfocused, so the keyboard stays down, put.open)
+    const into = (e) => {
+      if (e && e.target.closest && e.target.closest('button')) return null;
+      const f = S.stepFields.get(document.activeElement);
+      if (f) return f;
+      for (const [inp, put] of S.stepFields) if (put.open && inp.isConnected && put.open()) return put;
+      return null;
+    };
     el.addEventListener('mousedown', (e) => { if (into(e) && e.target.closest('.srow, .sstep')) e.preventDefault(); });
     S.holdOn(el, '.srow, .sstep', (t, e) => {
-      const put = into(e);
-      if (put) {
-        const row = t.classList.contains('srow');
-        // as the pressed label writes it: a row's ratio or a step's (S.stepLabel), 4 digits a side
-        put(row ? S.stepTyped(S.ratio('1/1'), S.ratio(t.dataset.r), false, 4) : S.stepTyped(S.ratio(t.dataset.a), S.ratio(t.dataset.b), !!t.dataset.wrap, 4));
-        return row ? S.playScaleNotes([t.dataset.r]) : S.playScaleNotes([t.dataset.a, t.dataset.b], { octs: [0, t.dataset.wrap ? 1 : 0] });
-      }
-      // a row picks its note; a step selects its interval, as a Cycle arc does (the readout shows its size)
-      const row = t.classList.contains('srow'), choose = () => (row ? S.emit('pick', t.dataset.r) : selStep(t));
-      const pick = !(e && e.target.closest && e.target.closest('button'));
+      const put = into(e), row = t.classList.contains('srow');
+      // into a step field: the interval as the pressed label writes it, a row's ratio or a step's (S.stepLabel), 4 digits a
+      // side; else a row picks its note and a step selects its interval, as a Cycle arc does (the readout shows its size)
+      const choose = put
+        ? () => put(row ? S.stepTyped(S.ratio('1/1'), S.ratio(t.dataset.r), false, 4) : S.stepTyped(S.ratio(t.dataset.a), S.ratio(t.dataset.b), !!t.dataset.wrap, 4))
+        : () => (row ? S.emit('pick', t.dataset.r) : selStep(t));
+      const pick = !!put || !(e && e.target.closest && e.target.closest('button'));
       if (pick && !(e && e.pointerType === 'touch')) choose();
       const stop = row ? S.playScaleNotes([t.dataset.r]) : S.playScaleNotes([t.dataset.a, t.dataset.b], { octs: [0, t.dataset.wrap ? 1 : 0] });
       if (!pick || !e || e.pointerType !== 'touch') return stop;
