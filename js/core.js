@@ -802,8 +802,41 @@
   S.stepText = (a, b, wrap = false) => {
     if (wrap && a.str === b.str) return '2/1';
     if (!a.temp && !b.temp) return S.qText(S.qFold(S.qMul(b.e, a.e, -1)).e);
-    return S.parseStep(S.stepLabel(a, b, wrap) || String(S.roundC((wrap ? 1200 : 0) + b.cents - a.cents))).t;
+    return mixedStepText(a, b, wrap) || S.parseStep(S.stepLabel(a, b, wrap) || String(S.roundC((wrap ? 1200 : 0) + b.cents - a.cents))).t;
   };
+  // a note as its ratio part (prime exponents) and its tempered part, signed ({c, edo: [k, N] when k\N}): 3/2 − 14¢ is
+  // 3/2 and −14¢, 7\12 is 1/1 and 7\12, 5/4 is 5/4 and nothing
+  const noteParts = (r) => {
+    if (!r.temp) return [r.e, { c: 0, edo: [0, 1] }];
+    if (!r.mix) return [{}, r.edo ? { c: r.cents, edo: r.edo } : { c: r.cents }];
+    const t = r.tshown, sg = r.down ? -1 : 1;
+    return [r.rpart.e, t.edo ? { c: sg * t.cents, edo: [sg * t.edo[0], t.edo[1]] } : { c: sg * t.cents }];
+  };
+  // from a to b when one is a mixed note and the other a ratio or mixed: the ratio parts' step and the tempered parts'
+  // (k\N while both are, else cents), so a step stays what it is (3/2 − 14¢ up to 15/8 is 5/4 + 14¢, not 400.3); null
+  // otherwise (a note tempered alone, k\N or cents, makes the step k\N or cents, as before: 3/2 up to 7\12 is not 2/3 + 7\12)
+  function mixedStepText(a, b, wrap) {
+    if ([a, b].some((r) => r.temp && !r.mix)) return null;
+    const [ea, ta] = noteParts(a), [eb, tb] = noteParts(b);
+    let e = S.qMul(eb, ea, -1);
+    if (!Object.keys(e).some((p) => p !== '2' && e[p])) return null;   // no ratio part between them: tempered alone
+    let tt;
+    if (ta.edo && tb.edo) {
+      const N = (ta.edo[1] * tb.edo[1]) / S.gcd(ta.edo[1], tb.edo[1]), k = (tb.edo[0] * N) / tb.edo[1] - (ta.edo[0] * N) / ta.edo[1];
+      if (!k) return null;   // the tempered parts cancel: a ratio (S.stepText's own path)
+      const sp = S.edoSpell(Math.abs(k), N);
+      tt = [Math.sign(k), sp ? `${sp[0]}\\${sp[1]}` : String(S.roundC(Math.abs(tb.c - ta.c)))];
+    } else {
+      const d = S.roundC(tb.c - ta.c);
+      if (!d) return null;
+      tt = [Math.sign(d), String(Math.abs(d))];
+    }
+    // the ratio part in the octave that makes the step's own size (b above a, past the octave when wrapped)
+    const want = (wrap ? 1200 : 0) + b.cents - a.cents, k = Math.round((want - S.qCents(e) - (tb.c - ta.c)) / 1200);
+    if (k) e = S.qMul(e, { 2: k });
+    const s = S.parseMixStep(`${S.qText(e)}${tt[0] < 0 ? '-' : '+'}${tt[1]}`);
+    return s && Math.abs(s.c - want) < 1e-6 ? s.t : null;
+  }
   // the same interval for people (S.qTyped), within a label's digits: what a list row or step puts into a step field
   S.stepTyped = (a, b, wrap, digits) => (wrap && a.str === b.str) || a.temp || b.temp
     ? S.caretText(S.stepText(a, b, wrap)) : S.qTyped(S.qFold(S.qMul(b.e, a.e, -1)).e, digits);

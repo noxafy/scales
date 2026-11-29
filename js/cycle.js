@@ -82,7 +82,7 @@ S.parts.cycle = (() => {
   // any tempered pitch here), its label as written (lab)
   const parseStep = (t) => {
     const s = S.parseStep(t) || S.parseMixStep(t);
-    return !s ? s : s.m ? { t: s.t, c: s.c, lab: S.ivText(s) } : s.edo && s.edo[1] > S.EDO_SHOWN ? { ...s, lab: S.ivText(s) } : s;   // k\N past S.EDO_SHOWN reads as cents, as everywhere
+    return !s ? s : s.m ? { t: s.t, c: s.c, lab: S.ivText(s), mr: s.r, mc: s.m.c } : s.edo && s.edo[1] > S.EDO_SHOWN ? { ...s, lab: S.ivText(s) } : s;   // k\N past S.EDO_SHOWN reads as cents, as everywhere
   };
   const OCT = parseStep('2/1');
 
@@ -202,24 +202,30 @@ S.parts.cycle = (() => {
   // a dot on an inner boundary is that boundary's note, which the inner intervals give exactly: 120 free steps in 60
   // fifths, dot 12 is 729/512 as boundary 6 is (it was c611.73000519 beside it, past S.SIMPLE_D)
   const onBound = (i, v) => { const j = v.B.findIndex((b) => Math.abs(b - v.cum[i]) < S.EXACT); return j < 0 ? noteOfCents(v.cum[i]) : boundNote(j, v); };
+  // a mixed step (3/2 − 14¢: mr its ratio part, mc its tempered cents) adds to both, so the notes after it are mixed notes
+  // (3/2 − 14¢ then 9/8 is 27/16 − 14¢), not cents; a tempered step or a free one that is no ratio makes them cents
+  const sumNote = (e, tc, mixed) => (mixed ? S.mixKey(e, tc) : S.qNote(e));   // reduced and folded, as the scale keeps it (9/8 · 10/9 is 5/4, not 90/72)
   const dotNote = (i, v = calc()) => {
-    let e = {};
+    let e = {}, tc = 0, mixed = false;
     for (let j = 0; j < i; j++) {
+      const s = st.steps[j];
+      if (s && s.mr) { e = S.qMul(e, s.mr); tc += s.mc; mixed = true; continue; }
       const r = ratioOf(j, v);
       if (!r) return onBound(i, v);
       e = S.qMul(e, r);
     }
-    return S.qNote(e);   // reduced and folded, as the scale keeps it (9/8 · 10/9 is 5/4, not 90/72)
+    return sumNote(e, tc, mixed) || onBound(i, v);
   };
   // where inner interval j starts (B[j]): the inner intervals before it multiplied, when all are ratios
   const boundNote = (j, v = calc()) => {
-    let e = {};
+    let e = {}, tc = 0, mixed = false;
     for (let k = 0; k < j; k++) {
-      const r = st.inner[k].r;
-      if (!r) return noteOfCents(v.B[j]);
-      e = S.qMul(e, r);
+      const x = st.inner[k];
+      if (x.mr) { e = S.qMul(e, x.mr); tc += x.mc; mixed = true; continue; }
+      if (!x.r) return noteOfCents(v.B[j]);
+      e = S.qMul(e, x.r);
     }
-    return S.qNote(e);
+    return sumNote(e, tc, mixed) || noteOfCents(v.B[j]);
   };
   const dotFreq = (i, v = calc()) => S.centsFreq(S.fold(v.cum[i]));
   // a step or inner interval as the interval it sounds (S.sel's iv): its size as its label writes it, its lower tone
@@ -648,7 +654,7 @@ S.parts.cycle = (() => {
     let tiny = '';
     st.inner.forEach((x, j) => {
       const c0 = v.B[j], c1 = v.B[j + 1], short = c1 - c0 < 4 * giC, g = short ? 0 : giC;
-      const cls = x.r ? S.ratio(S.qNote(x.r)).cls : 'pt', sel = st.at.inner === j ? ' sel' : '';
+      const cls = x.r ? S.ratio(S.qNote(x.r)).cls : x.mr ? 'pt pm' : 'pt', sel = st.at.inner === j ? ' sel' : '';
       const mid = (c0 + c1) / 2, half = Math.max((c1 - c0) / 2, minC / 2);
       const band = short ? arc(mid - half, mid + half, RI) : arc(c0 + g, c1 - g, RI);
       const hit = short ? arc(mid - Math.max(half, hitC), mid + Math.max(half, hitC), RI) : arc(c0, c1, RI);
@@ -675,7 +681,7 @@ S.parts.cycle = (() => {
       const lo = Math.min(c0, c1), hi = Math.max(c0, c1);   // the arcs run on behind the dots (the user's test; a 5 px gap before)
       // a free step that comes out a ratio is tinted in its prime's colour, as an unchosen lattice node
       const fr = !s && exactOf(i, v), rr = (s && s.r) || fr;
-      const cls = rr ? S.ratio(S.qNote(rr)).cls + (fr ? ' tint' : '') : 'pt';
+      const cls = rr ? S.ratio(S.qNote(rr)).cls + (fr ? ' tint' : '') : s && s.mr ? 'pt pm' : 'pt';   // mixed: brown
       const sel = st.at.arc === i ? ' sel' : '';
       const d = ext > 1e-9 ? arc(lo, hi, R) : '';
       arcs += `<g class="carc ${cls}${s ? ' set' : ' free'}${s && s.r ? ' exact' : ''}${sel}" data-i="${i}">
