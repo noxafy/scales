@@ -177,7 +177,11 @@ S.parts.spiral = (() => {
   // a dot's data-r: its key when short, and a long one only when the scale holds it (so it lights with the scale)
   // the scale's long keys by pitch (folded), so a dot looks only at those at its own: each dot against every one was
   // 9999 × 983 comparisons, 9 s after Use as scale
-  const longScale = () => S.scale.filter((k) => k.includes('*')).map((k) => ({ k, fc: S.fold(S.ratio(k)?.cents ?? NaN) })).filter((y) => !isNaN(y.fc)).sort((a, b) => a.fc - b.fc);
+  // found once per scale: for each note of a glide it parsed and sorted the whole scale (1000 notes)
+  let longMemo = null;
+  S.on('scale', () => { longMemo = null; });
+  const longScale = () => (longMemo && longMemo.of === S.scale && longMemo.n === S.scale.length ? longMemo.v : (longMemo = { of: S.scale, n: S.scale.length, v: findLong() }).v);
+  const findLong = () => S.scale.filter((k) => k.includes('*')).map((k) => ({ k, fc: S.fold(S.ratio(k)?.cents ?? NaN) })).filter((y) => !isNaN(y.fc)).sort((a, b) => a.fc - b.fc);
   const isLong = (x, longs) => {
     for (const t of [x.fc, x.fc - 1200, x.fc + 1200]) {   // samePitch's octave edge
       let lo = 0, hi = longs.length;

@@ -310,11 +310,27 @@
     return (d.r != null && want.has(d.r) && x.matches(BY_R)) || (d.sr != null && want.has(d.sr) && x.matches('.clock-dot.rim'))
       || (d.also != null && x.matches('.sp-dot') && d.also.split(' ').some((q) => want.has(q))) || (d.rn != null && want.has(d.rn) && x.matches('.readout .hl'));
   };
+  // A few notes (a glide's one or two) are looked up by their attributes: about a third of the pass over every kind (1.6
+  // against 4.9 ms in an open drawer with a 1000-note list, Chrome, 2026-11-29)
+  const byKey = (want) => [...want].map(CSS.escape).flatMap((k) => [`[data-r="${k}"]`, `[data-sr="${k}"]`, `[data-rn="${k}"]`, `[data-also~="${k}"]`]).join(', ');
   const hotAll = (strs, within = document) => {
     const want = strs instanceof Set ? strs : new Set(strs);
     if (!want.size) return [];
-    return [...within.querySelectorAll(KINDS)].filter((x) => hits(x, want));
+    return [...within.querySelectorAll(want.size <= 4 ? byKey(want) : KINDS)].filter((x) => hits(x, want));
   };
+  // Only what can be seen is searched and lit: the shown view (unless the drawer covers it), the side panel while the
+  // drawer is open, the readouts. The rest catches up when it shows ('shown', below). A note of two runs of 999 fifths in
+  // the scale searched some 6000 elements of every tab and the shut drawer, for each note of a glide
+  const seenRoots = () => {
+    const out = [...document.querySelectorAll('#g-pin, .side-col > .side-top')];
+    if (!S.mainCovered()) out.push(...document.querySelectorAll('.views > :not([hidden])'));
+    if (!S.sideClosed()) out.push(...document.querySelectorAll('.panel.side'));
+    return out;
+  };
+  const hotSeen = (want) => seenRoots().flatMap((root) => hotAll(want, root)).filter((x) => !x.closest('[hidden]'));
+  // a circle out of sight is drawn again only when it shows (a note covered on its spot drew the shut drawer's circle of
+  // 2000 dots again, for each note of a glide)
+  const boxSeen = (b) => !b.svg.closest('[hidden]') && !(b.svg.closest('.panel.side') ? S.sideClosed() : S.mainCovered());
   S.markScale = (strs, on) => {
     const changed = new Set();
     for (const str of strs) {
@@ -324,8 +340,9 @@
       if (on || n <= 0) changed.add(str);
     }
     if (on) played(changed);
-    if (changed.size) hotAll(changed).forEach((x) => x.classList.toggle('hot', on));
+    if (changed.size) { unseen = true; hotSeen(changed).forEach((x) => x.classList.toggle('hot', on)); }
   };
+  let unseen = false;   // marks have changed since the last 'shown': what was out of sight may be behind
   // the order notes were last played in (S.clock: on a spot, and across spots, the latest on top); a note played while
   // a circle shows another on its spot draws that circle again, before it lights, so its own dot is there to light
   const playedAt = new Map();
@@ -339,7 +356,8 @@
     }
     boxes.forEach((b) => {
       if (!b.svg.isConnected) { boxes.delete(b); return; }
-      if (b.hidden && [...strs].some((str) => b.hidden(str))) S.clock(b.el, b.args);
+      if (b.due || !(b.hidden && [...strs].some((str) => b.hidden(str)))) return;
+      if (boxSeen(b)) S.clock(b.el, b.args); else b.due = true;
     });
   };
   // only for something new that shows a note, not for a sounding dot's own sparks or its coming to the top
@@ -363,8 +381,22 @@
   };
   S.on('panic', () => hotWait.clear());
   // notes held on into a view or drawer that just showed: their sparks, which hidden dots didn't get
-  S.on('shown', () => { if (hotCount.size) hotAll(hotCount.keys()).forEach((x) => { x.classList.remove('hot'); x.classList.add('hot'); }); });
-  S.on('panic', () => { const strs = new Set(hotCount.keys()); hotCount.clear(); hotAll(strs).forEach((x) => x.classList.remove('hot')); });
+  // and what was out of sight catches up: lit if its note sounds, else not (a mark only takes off what marks set: an
+  // element showing a note by its key)
+  S.on('shown', () => {
+    boxes.forEach((b) => { if (b.due && b.svg.isConnected && boxSeen(b)) { b.due = false; S.clock(b.el, b.args); } });
+    if (!unseen && !hotCount.size) return;
+    unseen = false;
+    const want = new Set(hotCount.keys());
+    seenRoots().forEach((root) => root.querySelectorAll(KINDS).forEach((x) => {
+      const on = want.size > 0 && hits(x, want);
+      if (!on && !(x.classList.contains('hot') && (x.dataset.r != null || x.dataset.sr != null || x.dataset.rn != null))) return;
+      if (x.closest('[hidden]')) return;
+      x.classList.remove('hot');
+      if (on) x.classList.add('hot');
+    }));
+  });
+  S.on('panic', () => { hotCount.clear(); document.querySelectorAll(KINDS).forEach((x) => { if (x.classList.contains('hot') && (x.dataset.r != null || x.dataset.sr != null || x.dataset.rn != null || x.dataset.also != null)) x.classList.remove('hot'); }); });
   // a note sounding now (a picture that sets its own classes keeps the mark through this)
   S.isHot = (str) => hotCount.has(str);
   S.playScaleNotes = (strs, opt = {}) => {
