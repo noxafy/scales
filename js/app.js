@@ -390,6 +390,27 @@
   };
   window.addEventListener('pointerup', dragEnd);
   window.addEventListener('pointercancel', dragEnd);
+  // the page beside the open drawer: a press there only shuts the drawer (the user, 2026-11-30: it played and changed
+  // what lay under it). The whole gesture is taken, in the capture phase before any view's own handlers: its moves and
+  // lift, the click after it and a touch's scrolling. The header, the pinned bar and the drawer's tab keep theirs
+  let eaten = null;
+  const eat = (e) => { if (eaten !== null && (e.pointerId === undefined || e.pointerId === eaten)) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); } };
+  window.addEventListener('pointerdown', (e) => {
+    eaten = null;
+    if (!narrow.matches || !document.body.classList.contains('drawer-open')) return;
+    if (!e.target.closest || !e.target.closest('#main') || e.target.closest('.panel.side')) return;
+    eaten = e.pointerId;
+    eat(e);
+    openDrawer(false);
+  }, true);
+  ['pointermove', 'pointerup', 'pointercancel', 'mousedown', 'mouseup', 'click', 'contextmenu'].forEach((t) => window.addEventListener(t, (e) => {
+    eat(e);
+    if (t === 'click' || (t === 'pointercancel' && e.pointerId === eaten)) eaten = null;   // the gesture's last event
+    // the click may not come (a touch, a mouse let go elsewhere): a mouse's moves are its hover again at once
+    if (t === 'pointerup' && e.pointerId === eaten) { const id = eaten; setTimeout(() => { if (eaten === id) eaten = null; }, e.pointerType === 'mouse' ? 0 : 400); }
+  }, true));
+  window.addEventListener('touchstart', (e) => { if (eaten !== null) e.preventDefault(); }, { capture: true, passive: false });
+  window.addEventListener('touchmove', (e) => { if (eaten !== null) e.preventDefault(); }, { capture: true, passive: false });
   S.closeDrawer = () => { if (!document.body.classList.contains('drawer-open')) return false; openDrawer(false); return true; };
 
   const panic = document.getElementById('g-panic'), corner = top.querySelector('.corner');
