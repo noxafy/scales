@@ -114,14 +114,19 @@ S.parts.beats = (() => {
     const nudge = (b) => nudgeAct(+b.dataset.d);
     let repeat = null;
     const release = () => { clearTimeout(repeat); clearInterval(repeat); repeat = null; };
+    // A touch steps on lifting, or at the repeat's start if held: it may become a scroll, which steps nothing (the user,
+    // 2026-11-29); a mouse steps on the press
+    let owed = false;   // a touch's step, not yet taken
     el.querySelectorAll('.nudge[data-d]').forEach((b) => {
       b.addEventListener('pointerdown', (e) => {
         if (e.button) return;
         release();
-        nudge(b);
-        repeat = setTimeout(() => { repeat = setInterval(() => nudge(b), 50); }, 400);
+        owed = e.pointerType === 'touch';
+        if (!owed) nudge(b);
+        repeat = setTimeout(() => { if (owed) { owed = false; nudge(b); } repeat = setInterval(() => nudge(b), 50); }, 400);
       });
-      ['pointerup', 'pointerleave', 'pointercancel'].forEach((t) => b.addEventListener(t, release));
+      b.addEventListener('pointerup', () => { if (owed) nudge(b); owed = false; release(); });
+      ['pointerleave', 'pointercancel'].forEach((t) => b.addEventListener(t, () => { owed = false; release(); }));
       b.addEventListener('click', (e) => { if (!e.detail) nudge(b); });   // keyboard Enter/Space
     });
 

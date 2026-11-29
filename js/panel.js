@@ -67,10 +67,16 @@
   // one pace for every run of notes (S.run): faster when there are many
   S.seqPace = (n) => ({ step: n > 17 ? 0.16 : 0.26, len: 0.45 });
   // every button that plays a run of notes (Scale, the Lattice's Scale, the Cycle's Chain and Scale, the Spiral's Path
-  // and Scale) starts on the press, as Chord does (a click waits for the release), Enter and Space too
+  // and Scale) starts on a mouse's press, as Chord does; a touch starts it on lifting (its click), since a touch may
+  // become a scroll and a run has nothing to hold: a swipe from it plays nothing (the user, 2026-11-29); Enter and
+  // Space too (a click of detail 0)
+  let touched = false;
+  document.addEventListener('pointerdown', (e) => { touched = e.pointerType === 'touch'; }, true);
+  S.runPress = (e) => e.button === 0 && e.pointerType !== 'touch';
+  S.runClick = (e) => e.detail === 0 || touched;
   S.seqBtn = (btn, play) => {
-    btn.addEventListener('pointerdown', (e) => { if (e.button === 0) play(); });
-    btn.addEventListener('click', (e) => { if (e.detail === 0) play(); });
+    btn.addEventListener('pointerdown', (e) => { if (S.runPress(e)) play(); });
+    btn.addEventListener('click', (e) => { if (S.runClick(e)) play(); });
   };
   S.SCALE_BTN = '<button class="btn quiet" data-play-scale><span class="ico seq"></span>Scale</button>';
   // notes lit wherever they show while they sound; returns what puts them out
@@ -345,9 +351,9 @@
   window.addEventListener('scroll', closeLinkPop, true);
   window.addEventListener('resize', closeLinkPop);
   S.on('panic', closeLinkPop);
-  // starts on press, like Chord (a click waits for the release); Enter on the focused button still works
-  document.addEventListener('pointerdown', (e) => { if (e.button === 0 && e.target.closest('[data-play-scale]')) S.playScale(); });
-  document.addEventListener('click', (e) => { if (e.detail === 0 && e.target.closest('[data-play-scale]')) S.playScale(); });
+  // as every run's button (S.seqBtn): a mouse's press, a touch's lift, Enter on the focused button
+  document.addEventListener('pointerdown', (e) => { if (S.runPress(e) && e.target.closest('[data-play-scale]')) S.playScale(); });
+  document.addEventListener('click', (e) => { if (S.runClick(e) && e.target.closest('[data-play-scale]')) S.playScale(); });
   // Chord: the whole scale at once (every tab with a scale list, next to Scale), while held; it follows mutes and scale edits
   S.CHORD_BTN = '<button class="btn quiet" data-chord><span class="ico chord"></span>Chord</button>';
   // the readout's tile, above the side panel, standing while the list scrolls (pinned to the window's bottom on narrow

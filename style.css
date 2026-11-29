@@ -494,7 +494,7 @@ main { max-width: 1320px; margin: 0 auto; padding: var(--bar-top) var(--sp) var(
   display: inline-flex; align-items: center; gap: 7px;
   height: 36px; padding: 0 15px; border-radius: 999px;
   border: 1px solid var(--line); background: var(--panel); box-shadow: 0 1px 2px rgba(15, 27, 45, .05);
-  font-weight: 600; user-select: none; -webkit-user-select: none; touch-action: none;
+  font-weight: 600; user-select: none; -webkit-user-select: none; touch-action: manipulation;   /* a swipe from a button scrolls (one that sounds stops) */
   transition: var(--tr);   /* edge and text fade together (Hover) */
 }
 .btn.held { background: var(--accent); border-color: transparent; color: var(--accent-ink); }   /* playing (Chord, Play, Scale …): on, solid */
@@ -700,7 +700,7 @@ input[type="search"].ratio-in::-webkit-search-cancel-button { display: none; }
 .pcol.hot .bar { box-shadow: inset 0 0 0 2px var(--sounding); }
 .pnum {
   height: 28px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--c) var(--edge-w), var(--line));
-  background: var(--panel); font: 600 var(--fs-m) var(--sans); font-variant-numeric: tabular-nums; color: var(--c); touch-action: none;
+  background: var(--panel); font: 600 var(--fs-m) var(--sans); font-variant-numeric: tabular-nums; color: var(--c); touch-action: manipulation;   /* a swipe scrolls, either way: the bars' handle */
 }
 .pnum.held, .pcol.hot .pnum { background: var(--c); color: #fff; border-color: transparent; }   /* playing: on, solid, as every button that sounds */
 
@@ -710,7 +710,7 @@ input[type="search"].ratio-in::-webkit-search-cancel-button { display: none; }
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 10px 4px;
   border-radius: 14px; border: 1px solid color-mix(in srgb, var(--c) var(--edge-w), var(--line));   /* 1 px, as every edge (the user, 2026-11-20) */
   background: var(--panel); color: var(--c);
-  touch-action: none; cursor: pointer;
+  touch-action: manipulation; cursor: pointer;   /* a swipe scrolls */
 }
 .pbtn b { font: 600 var(--fs-l)/1 var(--sans); font-variant-numeric: tabular-nums; }
 .pbtn small { font: 600 var(--fs-m) var(--sans); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -1040,7 +1040,7 @@ button.axis-pick[aria-expanded="true"] { border-color: var(--accent); background
 .beats-tools [data-act="snap"] { margin-left: auto; }
 .beats-tools .nudges { margin: 0; }
 @media (max-width: 359px) { .nudge { padding: 0 6px; } }   /* 320 px phones: six nudges with 8 px sides are 20 px wider than the panel */
-.beats-tools .nudge { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }   /* held = repeat */
+.beats-tools .nudge { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }   /* held = repeat; a swipe scrolls (the browser cancels the press) */
 .curve { margin-top: 4px; }
 .curve-svg { width: 100%; height: auto; display: block; cursor: ew-resize; touch-action: none; user-select: none; -webkit-user-select: none; overflow: visible; }
 .curve-svg .grid { stroke: var(--line); }

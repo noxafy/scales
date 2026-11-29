@@ -59,7 +59,7 @@ S.views.harmonics = (() => {
       hot(n, true);
       return () => { v.stop(); hot(n, false); };
     };
-    S.holdOn(grid, '.pnum', partialHold);
+    S.holdOn(grid, '.pnum', partialHold, { list: true });   // a finger moving on scrolls, as along the list
     // a prime button sounds every shown partial of its colour as painted (just the prime itself if all
     // are silent) and picks them out
     const primesEl = el.querySelector('[data-primes]');
@@ -73,7 +73,7 @@ S.views.harmonics = (() => {
       ns.forEach((n) => hot(n, true));
       b.classList.add('held'); markPrime(p);
       return () => { v.stop(); ns.forEach((n) => hot(n, false)); b.classList.remove('held'); };
-    });
+    }, { list: true });
     primesEl.addEventListener('pointerover', (e) => { const b = e.target.closest('.pbtn'); if (b) markPrime(+b.dataset.p); });
     primesEl.addEventListener('pointerleave', () => markPrime(0));
 
