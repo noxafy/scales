@@ -205,10 +205,14 @@
   }, true));
   window.addEventListener('blur', () => { shiftKey = false; setShift(); });
   // one held key on step k, at loudness vel (0…1); returns its stop. With Shift held (a letter, an on-screen or a MIDI key)
-  // it plays its second note if it has one, else its own
-  const keyNote = (k, vel = 1) => {
+  // it plays its second note if it has one, else its own. k may be a function: a MIDI key's step depends on the 1/1's key.
+  // A held key sounds what pressing it now would: a changed 1/1 retunes it (a letter keeps its note, a MIDI key takes
+  // the note it now stands for)
+  const keyNote = (step, vel = 1) => {
     S.noteIn();
-    const find = () => (shift && S.pianoSecond(k)) || S.pianoNote(k);
+    const stepNow = typeof step === 'function' ? step : () => step;
+    const find = () => { const k = stepNow(); return (shift && S.pianoSecond(k)) || S.pianoNote(k); };
+    let base = S.settings.base;
     let b = find();
     // the notes the keys sound right now, oldest first, in their octaves; a pedalled one counts until the pedal lifts
     const show = () => {
@@ -223,16 +227,18 @@
     if (b) { S.emitLater('pick', b.str, true, b.oct); show(); }   // a key also picks its note, as its list row does (true: from a key)
     const sync = () => {
       const n = find();
-      if (n && b && n.str === b.str && n.oct === b.oct) return;
+      if (n && b && n.str === b.str && n.oct === b.oct && base === S.settings.base) return;
+      base = S.settings.base;
       if (stop) stop();
       b = n;
       stop = play();
       show();
     };
     const onShift = () => { const was = b; sync(); if (b && b !== was) S.emit('pick', b.str, true, b.oct); };
-    S.on('scale', sync); S.on('mute', sync);
+    const onSettings = () => { if (base !== S.settings.base) onShift(); };   // only the 1/1 matters here
+    S.on('scale', sync); S.on('mute', sync); S.on('settings', onSettings);
     shiftFollowers.add(onShift);
-    return () => { S.off('scale', sync); S.off('mute', sync); shiftFollowers.delete(onShift); if (stop) stop(); b = null; show(); };
+    return () => { S.off('scale', sync); S.off('mute', sync); S.off('settings', onSettings); shiftFollowers.delete(onShift); if (stop) stop(); b = null; show(); };
   };
   // the 1/1 an octave down (−1) or up (1), as far as its field goes: Z and X, or their drawn keys under the keyboard
   S.octave = (d) => {
@@ -240,7 +246,7 @@
     if (m >= S.BASE_MIN && m <= S.BASE_MAX) { S.settings.base = m; S.saveSettings(); S.emit('settings'); }
   };
   S.scaleKeys = S.keyVoices((code) => {
-    // Z and X, by position as every key here: the 1/1's octave, as far as its field goes; a held key stays where it was pressed
+    // Z and X, by position as every key here: the 1/1's octave, as far as its field goes; a held key moves with it (keyNote)
     if (code === 'KeyZ' || code === 'KeyX') { S.octave(code === 'KeyX' ? 1 : -1); return null; }
     const k = S.PIANO.indexOf(code);
     if (k < 0) return null;
@@ -275,7 +281,7 @@
       if (type === 0x90 && b > 0) {
         if (!mine) return;
         off(a); sustained.delete(a);
-        held.set(a, S.audio.press(() => keyNote(a - S.settings.base, (b / 127) ** 2)));
+        held.set(a, S.audio.press(() => keyNote(() => a - S.settings.base, (b / 127) ** 2)));
       } else if (type === 0x80 || type === 0x90) {
         if (pedal) sustained.add(a); else off(a);
       } else if (type === 0xb0 && a === 64) {
