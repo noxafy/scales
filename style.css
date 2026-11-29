@@ -681,10 +681,9 @@ input[type="search"].ratio-in::-webkit-search-cancel-button { display: none; }
 /* ---------- harmonics ---------- */
 .partials {
   --cols: 16;
-  display: grid; grid-template-columns: repeat(var(--cols), minmax(42px, 1fr)); gap: 5px;   /* one least width for 8 to 64 bars, at the app's letter spacing (17/16, 63/32 clear); the panel scrolls instead */
+  display: grid; grid-template-columns: repeat(var(--cols), minmax(32px, 1fr)); gap: 5px;   /* one least width for 8 to 64 bars: a two-digit number's (64 is 30.1 px); the panel scrolls instead */
   overflow-x: auto; padding-bottom: 4px; touch-action: none; user-select: none; -webkit-user-select: none;
 }
-.partials.few { grid-template-columns: repeat(var(--cols), minmax(max-content, 1fr)); }   /* 8 bars: as narrow as their labels, so they fit a 430 px phone */
 .pcol { display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-width: 0; }
 .bar {
   height: 150px; border-radius: 10px; position: relative; cursor: ns-resize;

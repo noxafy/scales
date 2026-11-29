@@ -168,7 +168,6 @@ S.views.harmonics = (() => {
     }
     grid.innerHTML = s;
     grid.style.setProperty('--cols', st.N);
-    grid.classList.toggle('few', st.N <= 8);
     // with 8 bars there is no partial 11 or 13 to point at
     el.querySelector('[data-primes]').classList.toggle('upto8', st.N < 11);
     renderMeta();
