@@ -1180,10 +1180,19 @@ html { -webkit-tap-highlight-color: transparent; }
 .tone-slot .g-tone { width: 172px; }
 .harm-panel .panel-head { container: harmhead / inline-size; }
 .harm-panel .panel-head > .toolbar { flex: 1 1 auto; }
-@container harmhead (max-width: 548.98px) {
+/* one line needs title 53, gutter, Timbre 172, half, seg 168, gutter, Play 80: 513 px with 16 px gutters, 503 with the
+   phones' 12 (it wrapped at 549 for both, 36 px early) */
+@container harmhead (max-width: 502.98px) {
   .harm-panel .panel-head > .toolbar { order: 1; flex: 1 1 100%; flex-wrap: nowrap; min-width: 0; }
   .tone-slot .g-tone { flex: 0 1 172px; width: auto; min-width: 0; }
   .harm-panel .toolbar > [data-seg="N"] { flex: none; }
+}
+@media (min-width: 600.02px) {
+  @container harmhead (max-width: 512.98px) {
+    .harm-panel .panel-head > .toolbar { order: 1; flex: 1 1 100%; flex-wrap: nowrap; min-width: 0; }
+    .tone-slot .g-tone { flex: 0 1 172px; width: auto; min-width: 0; }
+    .harm-panel .toolbar > [data-seg="N"] { flex: none; }
+  }
 }
 @container harmhead (max-width: 349.98px) { .tone-slot select { padding-right: 26px; } }   /* 4 px closer to the chevron: "Sawtooth · 1/n" fits at a 320 px head */
 
