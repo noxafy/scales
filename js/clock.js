@@ -62,6 +62,7 @@
     for (let i = 0; i < ticks; i++) {
       const cents = (i * 1200) / ticks;
       const [x1, y1] = P(cents, 0.94), [x2, y2] = P(cents, 1.0), [lx, ly] = P(cents, 1.13);
+      under.push(['s' + i, `<line class="clock-spoke" x1="${c}" y1="${c}" x2="${x1}" y2="${y1}"/>`]);   // on to the centre, so a dot reads against the names (a trial)
       under.push(['t' + i, `<line class="clock-tick" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`]);
       under.push(['e' + i, `<circle class="clock-et" cx="${lx}" cy="${ly}" r="12" data-et="${i}" data-ek="${S.edoKey(i, 12)}"/>`]);
       under.push(['l' + i, `<text class="clock-label et" x="${lx}" y="${ly}" dy="${S.DY_SANS}">${S.NAMES[S.mod(root + i, 12)]}</text>`]);

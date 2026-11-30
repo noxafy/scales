@@ -673,6 +673,7 @@ input[type="search"].ratio-in::-webkit-search-cancel-button { display: none; }
 /* the line between the scale's ring and the view's own notes; the inside in the panel's tone */
 .clock-inner { fill: var(--panel); stroke: var(--line-2); stroke-width: 1; pointer-events: none; }
 .clock-tick { stroke: var(--ink-3); stroke-width: 1; }
+.clock-spoke { stroke: var(--line); stroke-width: 1; pointer-events: none; }   /* each tick on to the centre, as the Spiral's spokes (.sp-spoke); under every dot, never pressed */
 .clock-label { fill: var(--ink-3); font: 600 calc(var(--fs-m) * var(--kx, 1)) var(--sans); font-variant-numeric: tabular-nums; text-anchor: middle; }
 /* a note name that plays its 12-TET note: ink-2 text on its button (.clock-et, below), which carries the press */
 .clock-label.et { fill: var(--ink-2); pointer-events: none; }
