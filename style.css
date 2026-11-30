@@ -1388,8 +1388,7 @@ html { -webkit-tap-highlight-color: transparent; }
 
 /* ---------- spiral: stacked intervals on the pitch spiral ---------- */
 .spiral-svg { width: 100%; max-width: 480px; height: auto; display: block; margin: 0 auto; overflow: visible; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.sp-spoke { stroke: var(--line); stroke-width: 1; }
-.sp-spoke.one { stroke: var(--line-2); stroke-width: 1.5; }   /* the 1/1's: how near the path comes back */
+.sp-spoke { stroke: var(--line); stroke-width: 1; }   /* centre to rim, the 1/1's as the others: the circle's spokes (.clock-spoke) */
 .sp-name { font: 600 calc(var(--fs-m) * var(--kx, 1)) var(--sans); font-variant-numeric: tabular-nums; fill: var(--ink-3); text-anchor: middle; }
 .sp-guide { fill: none; stroke: var(--line-2); stroke-width: 1.2; }
 .sp-seg { cursor: pointer; }

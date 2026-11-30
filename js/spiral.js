@@ -528,7 +528,7 @@ S.parts.spiral = (() => {
     let s = '';
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * 2 * Math.PI, sx = Math.sin(a), cy = -Math.cos(a);
-      s += `<line class="sp-spoke${i ? '' : ' one'}" x1="${C + R0 * 0.6 * sx}" y1="${C + R0 * 0.6 * cy}" x2="${C + RM * sx}" y2="${C + RM * cy}"/>`;
+      s += `<line class="sp-spoke" x1="${C}" y1="${C}" x2="${C + RM * sx}" y2="${C + RM * cy}"/>`;
       s += `<text class="sp-name" x="${C + (RM + 20) * sx}" y="${C + (RM + 20) * cy}" dy="${S.DY_SANS}">${S.midiName(S.settings.base + i).replace(/-?\d+$/, '')}</text>`;
     }
     // the guide only where the path isn't: its bands cover it everywhere between the lowest and highest note
