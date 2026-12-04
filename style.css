@@ -1352,6 +1352,12 @@ html { -webkit-tap-highlight-color: transparent; }
 .link-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .link-btn.on { background: var(--accent); border-color: transparent; color: var(--accent-ink); }   /* on, as every toggle */
 .link-btn:not(.on) .linked, .link-btn.on .broken { display: none; }   /* unlinked: the chain broken */
+/* the copy over the picture and on the drawer's edge, disabled: the same look, mixed into the panel rather than by
+   opacity, since it lies over the picture and the edge (as an empty black key over the white keys; the user, 2026-12-04) */
+.link-btn.in-gap:not(.on):disabled {
+  opacity: 1; background: var(--panel); color: color-mix(in srgb, var(--ink-2) var(--disabled-w), var(--panel));
+  border-color: color-mix(in srgb, var(--line) var(--disabled-w), var(--panel));
+}
 .use-btn svg { stroke-width: 2.2; }   /* the arrow: as heavy as the chain looks */
 
 /* ---------- numbers: table, Hasse, scatter ---------- */
