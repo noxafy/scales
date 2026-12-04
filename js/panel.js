@@ -695,6 +695,19 @@
       const got = S.scaleKey(note) || note;   // the scale's spelling of it, if it holds another (S.scaleKey)
       S.emit('pick', got);
       S.click(() => S.playScaleNotes([got]));
+      // its row brought into view, new or already there (the user, 2026-12-04: in a long list neither showed); only
+      // after this field, never after a press in the list, which would move the rows from under the pointer
+      // (a row is display: contents, its cells in the list's one grid, so it has no box: its tallest cell is scrolled to);
+      // the field too while both fit, so the next note is typed where it shows
+      requestAnimationFrame(() => {
+        const cells = [...(el.querySelector(`.srow[data-r="${CSS.escape(got)}"]`)?.children || [])];
+        const cell = cells.reduce((a, c) => (c.offsetHeight > (a ? a.offsetHeight : -1) ? c : a), null);
+        if (!cell) return;
+        let box = add.parentElement;
+        while (box && !(box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+        const h = box ? box.clientHeight : innerHeight;
+        (add.getBoundingClientRect().bottom - cell.getBoundingClientRect().top <= h ? add : cell).scrollIntoView({ block: 'nearest' });
+      });
     });
     addIn.addEventListener('keyup', (e) => { if (e.key !== 'Escape') e.stopPropagation(); });
     addIn.addEventListener('input', () => addIn.classList.remove('bad'));
