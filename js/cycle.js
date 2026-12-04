@@ -783,7 +783,8 @@ S.parts.cycle = (() => {
     state: texts,
     setState,
     slot: () => slot,
-    setSlot: (o) => { if (fromTexts(o)) keepSlot(o); },
+    // a link's Custom; none given (null): the cycle itself if it is one (as a Custom cycle always is), else none
+    setSlot: (o) => { if (o == null) keepSlot(presetOf() === 'custom' ? texts() : null); else if (fromTexts(o)) keepSlot(o); },
     match: () => presetOf(),
     pathOf,
     stackOf,

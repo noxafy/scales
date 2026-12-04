@@ -194,24 +194,26 @@ S.link = (() => {
       H.setN([8, 16, 32, 64].includes(+n) ? +n : H.defaultN());
       if (amps) { amps.forEach((x, i) => { S.state.amps[i] = x; }); S.saveAmps(); S.keepToneSlot(); S.emit('spectrum', 'header'); }
       else S.setShape(S.SHAPES[shape] ? shape : DEF.tone, 'header');
+      // a Custom slot the link leaves out is none (a painted spectrum is its own), as for the Lattice, Cycle and Spiral
       const slot = f.hc && ampsIn(f.hc);
-      if (slot) { S.state.toneSlot = slot; S.saveToneSlot(); }
+      S.state.toneSlot = slot || (amps ? S.state.amps.slice() : null);
+      S.saveToneSlot();
 
       miss('j', f.j && !(J.presetByName(f.j) || notesIn(f.j, S.anyKey)));
       S.latticeNotes.set(f.j === '' ? [] : (f.j && (J.presetByName(f.j) || notesIn(f.j, S.anyKey))) || notesIn(DEF.j));
-      const jc = f.jc && notesIn(f.jc, S.anyKey);
-      miss('j', f.jc && !jc);
-      if (jc) J.setSlot(jc);
       // a missing field is the default, linked; an address with its own `j` keeps the two apart
       if (f.l === '1' || (f.l !== '0' && f.j == null)) { S.latticeNotes.setLinked(true); S.latticeNotes.set(S.scale); }
       S.emit('preset');
+      const jc = f.jc && notesIn(f.jc, S.anyKey);
+      miss('j', f.jc && !jc);
+      J.setSlot(jc || null);
 
       const named = f.c && C.presets.find((q) => q[1] === f.c);
       const cy = !named && f.c ? cycleIn(f.c) : null;
       if (!(cy && C.setState(cy))) { miss('c', f.c && !named); C.use(named ? named[0] : 'tet'); }
       const cc = f.cc && cycleIn(f.cc);
       miss('c', f.cc && !cc);
-      if (cc) C.setSlot(cc);
+      C.setSlot(cc || null);
 
       const pnamed = f.p && T.pathByName(f.p);
       const path = pnamed || (f.p === '' ? [] : (f.p && pathIn(f.p)) || DEF_PATH.map((x) => ({ ...x })));

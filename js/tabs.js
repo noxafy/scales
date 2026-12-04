@@ -232,7 +232,8 @@ S.views.lattice = (() => {
   // these notes are exactly a preset (Chord's rim leaves those out)
   view.isPreset = (list) => PRESETS.some(([, g]) => Object.values(g).some(([, notes]) => notes.length === list.length && presetStrs(notes).every((x) => list.includes(x))));
   view.slot = () => slot;
-  view.setSlot = (list) => { slot = list; S.keep('scales.latSlot', JSON.stringify(slot)); };
+  // a link's Custom; none given (null): the notes themselves if they are one, else none
+  view.setSlot = (list) => { slot = list || (matchPreset() === 'custom' ? S.latticeNotes.notes.slice() : null); custom = matchPreset() === 'custom'; S.keep('scales.latSlot', JSON.stringify(slot)); };
   const hide = view.onHide;
   view.onHide = () => { S.stopRun('[data-act="lscale"]'); hide(); };
   return view;
@@ -318,11 +319,11 @@ S.views.lattice = (() => {
   view.pathName = () => (pathKey() ? pathKey()[1] : null);
   view.pathSlot = () => pathSlot;
   view.pathByName = (name) => { const p = SP.find((q) => q[1] === name); return p ? p[3]() : null; };
-  // a link's Custom; none given: the path itself if it is one (as a Custom path always is), else this tab's slot stays
+  // a link's Custom; none given: the path itself if it is one (as a Custom path always is), else none (a pasted link
+  // brings no Custom of the page it replaces)
   view.keepPath = (runs) => {
     if (!pathKey()) runs = P.path().map((p) => ({ t: p.t, down: !!p.down, n: p.n }));
-    if (!runs || !runs.length) return;
-    pathSlot = runs;
+    pathSlot = runs && runs.length ? runs : null;
     S.keep('scales.spiralSlot', JSON.stringify(pathSlot));
   };
   S.views.spiral = view;
