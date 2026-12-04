@@ -1276,6 +1276,7 @@ html { -webkit-tap-highlight-color: transparent; }
      shutting. Scrolled down, the menu's button is elsewhere: it comes in from the window's edge with the drawer */
   .link-btn.in-gap {
     position: fixed; top: var(--ride-y, 0px); right: max(var(--rest-r, -60px), calc(var(--drawer-w) - var(--drawer-x) - 18px));
+    margin: 0;   /* the wide layout's margin (it reaches across the gap) moved it 13 px down and 30 right of the menu's button */
     z-index: 26; visibility: hidden; transition: visibility 0s .2s, var(--tr);
   }
   body:is(.drawer-open, .drawer-drag) .link-btn.in-gap { visibility: visible; transition: var(--tr); }
