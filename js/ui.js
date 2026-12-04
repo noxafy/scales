@@ -201,7 +201,11 @@
     for (const { name } of [...to.attributes]) if (name !== 'class' && !from.hasAttribute(name)) to.removeAttribute(name);
     patchKids(to, from);
   };
-  const patchKids = (to, from, keep = []) => {
+  // top (S.patch's own children: a list's rows): one the same as its markup already, written as it is, is left untouched
+  // (a 1000-note list walked every attribute of 2000 rows, 150 ms, for a Hz change that altered none); one lit from outside
+  // (LIVE) is walked as any, so what comes off it does
+  const same = (old, w) => w.nodeType === 1 && !LIVE.some((c) => old.classList.contains(c)) && old.outerHTML === w.outerHTML;
+  const patchKids = (to, from, keep = [], top = false) => {
     const have = new Map(), seen = new Map();
     for (const x of to.childNodes) if (!keep.includes(x)) have.set(keyOf(x, seen), x);
     seen.clear();
@@ -212,20 +216,24 @@
       return [w, old];
     });
     // the gone first: then what stays is already in its place, never moved (a moved node loses the focus)
+    let changed = have.size;
     have.forEach((x) => x.remove());
     let at = to.firstChild;
     for (const [w, old] of want) {
       while (at && keep.includes(at)) at = at.nextSibling;
-      if (old) patchNode(old, w);
+      if (old && !(top && same(old, w))) { patchNode(old, w); changed++; }
+      if (!old) changed++;
       const node = old || w;
       if (node === at) at = at.nextSibling;
       else to.insertBefore(node, at);
     }
+    return changed;
   };
+  // how many of root's children it changed, added or removed (0: the markup was there already)
   S.patch = (root, html, keep) => {
     const t = document.createElement('template');
     t.innerHTML = html;
-    patchKids(root, t.content, keep);
+    return patchKids(root, t.content, keep, true);
   };
 
   // A part drawn anew (innerHTML) gives the focus back to its new copy of the control that had it, the one with the

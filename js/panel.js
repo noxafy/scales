@@ -753,12 +753,12 @@
     // patched, not rebuilt: a button pressed with Enter or tapped stays the one it was (its focus, its on edge at once)
     const render = () => {
       const draw = () => {
-        S.patch(el, html(), [kb, add]);
+        const changed = S.patch(el, html(), [kb, add]);
         const head = el.firstElementChild;
         if (head.nextSibling !== kb) head.after(kb);   // the keyboard under the head, the field at the end, kept as they are (a held key stays held)
         if (add.parentNode !== el) el.append(add);
         while (add.nextSibling) el.insertBefore(add.nextSibling, add);   // new rows land after it: they move, not the field (a moved field loses its focus)
-        fit();
+        if (changed) fit();   // nothing new, no new widths (a new width of the panel's own is the ResizeObserver's): tight lists relaid out every row twice, 100 ms at 1000 notes
       };
       if (!colW) colW = measureCol();
       fresh();
