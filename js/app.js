@@ -293,6 +293,13 @@
   const sclOn = () => { scl.disabled = !S.audible().length; };
   scl.addEventListener('click', () => { S.saveScl(); scl.blur(); });
   S.on('scale', sclOn); S.on('mute', sclOn); sclOn();
+  // the deployed commit under Reset: the deploy stamps it into the CSS and JS addresses (?v=…); none on this computer's server
+  const ver = (() => { try { return new URL(document.querySelector('script[src*="?v="]').src).searchParams.get('v'); } catch (e) { return null; } })();
+  // the hash alone, leading to it on GitHub (a new tab: this one keeps its state)
+  if (ver && /^[0-9a-f]{4,40}$/.test(ver)) {
+    const v = document.getElementById('g-ver');
+    v.textContent = ver; v.title = 'GitHub'; v.href = `https://github.com/noxafy/scales/commit/${ver}`; v.parentElement.hidden = false;
+  }
   // Reset to defaults: every scales.* key in this browser; a second press within 4 s confirms, then the page starts fresh
   const wipe = document.getElementById('g-wipe');
   let wipeArmed = null;

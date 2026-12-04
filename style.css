@@ -242,6 +242,15 @@ select {
 /* disabled: one look (see the grammar at the top) */
 :is(.btn, .icon-btn, .seg button, .knob, .kb-shift, .sel-opt):disabled, .kb-key.none { opacity: var(--disabled-w); cursor: default; }
 .menu .btn.danger { grid-column: 1 / -1; justify-content: center; }
+/* the deployed commit: the menu's footer under a line, 12 px (the user's call, 2026-12-04: the one size besides the two) */
+/* set off by space alone: 12 px above (one and a half half-gaps, more than the rows' gap, so it doesn't stick to Reset),
+   8 below (a half-gap) (the user, 2026-12-04: a line, inside the padding or edge to edge, was too much) */
+.menu-foot {
+  grid-column: 1 / -1; margin: calc(var(--sp-s) * 0.5) 0 calc(var(--sp-s) - var(--sp));
+  text-align: center; line-height: 16px;
+}
+.menu-foot[hidden] { display: none; }
+.menu-ver { display: inline-block; vertical-align: top; font-size: 12px; font-weight: 400; color: var(--ink-3); text-decoration: none; transition: var(--tr); }
 #g-scl { white-space: nowrap; flex: none; }
 #g-scl svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .btn.danger.armed { background: var(--bad); border-color: transparent; color: #fff; }
@@ -293,7 +302,7 @@ select {
 :is(.clock-dot, .cdot, .sp-dot).pt:not(.sel, .hot, .held) { transition: opacity var(--hover-t), fill var(--hover-t), stroke var(--hover-t); }   /* a ring lights at once */
 @media (hover: hover) {
   :is(.tabs a, .sub-tabs a, .seg button, .nudge, .chip:not([class*=" p"]), .smute, .btn, .icon-btn, .pan, .run-dir,
-      .kb-key, .srow, .sstep, .field select, .ratio-in, .sadd-in):not(.on, .held, .hot, .sel, .live, .none, .mute, :disabled, :focus-visible):hover { color: var(--ink); }
+      .kb-key, .srow, .sstep, .field select, .ratio-in, .sadd-in, .menu-ver):not(.on, .held, .hot, .sel, .live, .none, .mute, :disabled, :focus-visible):hover { color: var(--ink); }
   :is(.nudge, .chip, .smute, .btn, .icon-btn, .pan, .field select, .g-field, .ratio-in, .sadd-in):not(.on, .held, .hot, .live, :disabled, :focus-visible):hover { border-color: var(--ink-3); }
   :is(.field select, .g-field:hover select):hover { --chev: var(--ink); }
   :is(.chip[class*=" p"], .pnum, .pbtn, .axis-pick:not(.off) select, button.axis-pick, .kb-key):not(.on, .held, .hot, .sel, .none, :disabled, :focus-visible):hover { border-color: var(--c); }
