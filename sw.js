@@ -21,8 +21,15 @@ async function page(e, key) {
   // the page, then every CSS and JS file it names; kept all together (files first, then the page, then older copies go)
   const fresh = (async () => {
     const res = await get(key), html = await res.clone().text();
-    const urls = [...html.matchAll(/(?:src|href)="([^":#]+\.(?:js|css)(?:\?[^"#]*)?)"/g)].map((m) => new URL(m[1], key).href);
+    // the files the page names, and those its CSS names (the fonts: once left out, the cleanup below took them each time)
+    const named = (text, base, re) => [...text.matchAll(re)].map((m) => new URL(m[1], base).href);
+    const urls = named(html, key, /(?:src|href)="([^":#]+\.(?:js|css|woff2)(?:\?[^"#]*)?)"/g);
     const files = await Promise.all(urls.map(async (u) => [u, await get(u)]));
+    for (const [u, r] of files.filter(([u]) => /\.css(\?|$)/.test(u))) {
+      const more = named(await r.clone().text(), u, /url\(\s*["']?([^"')#:]+)["']?\s*\)/g).filter((x) => !urls.includes(x));
+      urls.push(...more);
+      files.push(...(await Promise.all(more.map(async (x) => [x, await get(x)]))));
+    }
     const all = [...files, [key, res]];
     for (const [k, r] of all) await cache.put(k, r.clone());
     // older copies, and files this page no longer names, in its own folder only (scales_beta keeps its own)
