@@ -320,7 +320,7 @@
 
   // narrow windows (the side panel would go under the picture): it is a drawer from the right instead,
   // opened by its tab above the pinned bar; the picture stays playable beside it
-  const drawerBtn = document.getElementById('g-drawer');
+  const drawerBtn = document.getElementById('g-drawer'), scrim = document.getElementById('g-scrim');
   const openDrawer = (on) => { headH(); document.body.classList.toggle('drawer-open', on); drawerBtn.classList.toggle('on', on); drawerBtn.setAttribute('aria-expanded', on); S.emit('shown'); };
   let drag = null, dragged = false;
   drawerBtn.addEventListener('click', () => { if (dragged) { dragged = false; return; } openDrawer(!document.body.classList.contains('drawer-open')); });
@@ -380,6 +380,7 @@
     drag.at = at; drag.t = e.timeStamp;
     drag.side.style.transform = `translateX(${at}px)`;
     drawerBtn.style.transform = `translateX(${at - drag.w + 1}px)`;
+    scrim.style.opacity = 1 - at / drag.w;   // dimmed as far as the drawer is out
     document.body.style.setProperty('--drawer-x', at + 'px');
   });
   const dragEnd = (e) => {
@@ -389,7 +390,7 @@
     if (!d.moved) return;
     dragged = d.tab;   // the click that follows is not a tap
     const open = Math.abs(d.v) > 0.5 ? d.v < 0 : d.at < d.w / 2;   // a fling: 500 px/s
-    d.side.style.transform = drawerBtn.style.transform = '';
+    d.side.style.transform = drawerBtn.style.transform = scrim.style.opacity = '';
     document.body.style.removeProperty('--drawer-x');
     document.body.classList.remove('drawer-drag');
     openDrawer(open);
@@ -397,27 +398,12 @@
   };
   window.addEventListener('pointerup', dragEnd);
   window.addEventListener('pointercancel', dragEnd);
-  // the page beside the open drawer: a press there only shuts the drawer (the user, 2026-11-30: it played and changed
-  // what lay under it). The whole gesture is taken, in the capture phase before any view's own handlers: its moves and
-  // lift, the click after it and a touch's scrolling. The header, the pinned bar and the drawer's tab keep theirs
-  let eaten = null;
-  const eat = (e) => { if (eaten !== null && (e.pointerId === undefined || e.pointerId === eaten)) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); } };
-  window.addEventListener('pointerdown', (e) => {
-    eaten = null;
-    if (!narrow.matches || !document.body.classList.contains('drawer-open')) return;
-    if (!e.target.closest || !e.target.closest('#main') || e.target.closest('.panel.side')) return;
-    eaten = e.pointerId;
-    eat(e);
-    openDrawer(false);
-  }, true);
-  ['pointermove', 'pointerup', 'pointercancel', 'mousedown', 'mouseup', 'click', 'contextmenu'].forEach((t) => window.addEventListener(t, (e) => {
-    eat(e);
-    if (t === 'click' || (t === 'pointercancel' && e.pointerId === eaten)) eaten = null;   // the gesture's last event
-    // the click may not come (a touch, a mouse let go elsewhere): a mouse's moves are its hover again at once
-    if (t === 'pointerup' && e.pointerId === eaten) { const id = eaten; setTimeout(() => { if (eaten === id) eaten = null; }, e.pointerType === 'mouse' ? 0 : 400); }
-  }, true));
-  window.addEventListener('touchstart', (e) => { if (eaten !== null) e.preventDefault(); }, { capture: true, passive: false });
-  window.addEventListener('touchmove', (e) => { if (eaten !== null) e.preventDefault(); }, { capture: true, passive: false });
+  // the page behind the open drawer: the scrim takes a press there, and it only shuts the drawer (the user, 2026-11-30: it
+  // played and changed what lay under it; a scrim since 2026-12-04, so what lies on the drawer's layer, the riding link
+  // or arrow, keeps its press). Its click goes no further: the page's background tap would let go of the selection
+  scrim.addEventListener('pointerdown', (e) => { if (!e.button) openDrawer(false); });
+  scrim.addEventListener('click', (e) => e.stopPropagation());
+  scrim.addEventListener('contextmenu', (e) => e.preventDefault());
   S.closeDrawer = () => { if (!document.body.classList.contains('drawer-open')) return false; openDrawer(false); return true; };
 
   const panic = document.getElementById('g-panic'), corner = top.querySelector('.corner');

@@ -436,7 +436,7 @@ main { max-width: 1320px; margin: 0 auto; padding: var(--bar-top) var(--sp) var(
 .panel h3 { margin: 0; font-size: var(--fs-m); text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
 /* the pinned readout and the drawer button: only where the side panel is a drawer */
 .pinbar { display: none; }
-#g-drawer { display: none; }   /* only where the side panel is a drawer */
+#g-drawer, .scrim { display: none; }   /* only where the side panel is a drawer */
 #g-drawer svg { width: 18px; height: 18px; fill: none; stroke: var(--ink-2); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s, var(--tr); }
 #g-drawer.on svg { stroke: var(--ink); }
 #g-drawer.on svg { transform: scaleX(-1); }   /* ‹ pulls the drawer out, › puts it back */
@@ -474,8 +474,18 @@ main { max-width: 1320px; margin: 0 auto; padding: var(--bar-top) var(--sp) var(
   }
   /* open: on the drawer's left edge, 1 px over its border, so tab and drawer are one shape */
   body.drawer-open #g-drawer { transform: translateX(calc(1px - var(--drawer-w))); }
-  /* the side panel is a drawer from the right, between the header and the pinned bar (--pin-b, --pin-h); no
-     backdrop: the picture beside it stays playable */
+  /* the page behind the open drawer, dimmed by one step of black (ink is white in dark mode), between the header and the
+     pinned bar as the drawer is: a press on it only shuts the drawer (the user, 2026-12-04, after the riding link, on the
+     page, was taken for it: what belongs to the drawer's layer lies above it). It fades with the drawer, and while dragged
+     app.js sets its opacity; shut, it stays hit for the fade, so the click after a press lands here, not on the page */
+  .scrim {
+    display: block; position: fixed; top: var(--pin-b, 0px); left: 0; right: 0; bottom: var(--pin-h, 80px); z-index: 24;
+    background: color-mix(in srgb, #000 var(--on-w), transparent); touch-action: none;
+    opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s;
+  }
+  body.drawer-open .scrim { opacity: 1; visibility: visible; transition: opacity .2s; }
+  body.drawer-drag .scrim { visibility: visible; transition: none; }
+  /* the side panel is a drawer from the right, between the header and the pinned bar (--pin-b, --pin-h), over the scrim */
   .panel.side {
     position: fixed; top: var(--pin-b, 0px); right: 0; bottom: var(--pin-h, 80px); z-index: 25; width: var(--drawer-w);
     overflow-y: auto; overscroll-behavior: contain; border-radius: 0; border-width: 0 0 0 1px; touch-action: pan-y;   /* sideways is ours: a swipe shuts it (app.js) */
