@@ -721,10 +721,14 @@
     const commit = (inp) => {
       const old = editing, key = S.parseNote(inp.value), str = key === '2/1' ? '1/1' : key;
       if (!str) { S.refuse(inp, S.stepWhy(inp.value)); return; }
+      // another row's pitch: refused, not merged (the user, 2026-12-04: a merge made the edited row vanish into one never
+      // touched, and gave it the edited row's mute); the row's own pitch spelled anew (700 as 7\12) is the row
+      const into = S.scaleKey(str);
+      if (into && into !== old) { S.refuse(inp, 'Already in the scale'); return; }
       editing = null;
       if (str === old) render();
       else S.setScale(S.scale.map((x) => (x === old ? str : x)), [...S.silent].map((x) => (x === old ? str : x)));
-      const got = S.scaleKey(str) || str;   // merged into a note at its pitch: that one
+      const got = S.scaleKey(str) || str;   // its key as the scale keeps it
       S.emit('pick', got);
       S.click(() => S.playScaleNotes([got]));   // heard, as a note typed into the add field is
       if (editByKey) el.querySelector(`[data-more="${CSS.escape(got)}"]`)?.focus();
