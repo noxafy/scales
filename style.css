@@ -225,9 +225,10 @@ select {
 .menu .g-field > span:first-child { display: none; }   /* the menu's own label names it */
 .menu .seg button { flex: 1; }   /* the theme seg fills its column, its buttons share the room evenly */
 /* a switch (Settings' Experimental): the track lights in the accent when on, the knob slides right. A chip's height (--kh,
-   28), in a row as tall as the menu's other controls */
-.menu-row { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; }   /* a row as tall as the menu's other controls; the switch itself a chip's 28 */
+   28), in a row as tall as itself (8 px above and below, as between every row) */
+.menu-row { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; }   /* a row as tall as the menu's other controls (the switch's: its own 28, below) */
 .menu-row .menu-label { white-space: nowrap; }
+.menu-row:has(> .knob) { min-height: 28px; }   /* the switch's row as tall as the switch, so 8 px above and below it as between every row (the user, 2026-12-04; a 36 px row left 12) */
 .knob {
   --kh: 28px; flex: none; position: relative; width: calc(var(--kh) * 1.7); height: var(--kh); padding: 0; border-radius: 999px;
   border: 0; background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--line);
