@@ -5,7 +5,7 @@
 // jc their Custom · l 0: not linked with the scale · c the Cycle · cc its Custom · p the Spiral · pc its Custom ·
 // x the Lattice's axes, up then right (3/2,5/4 left out) · ln its labels (ratio, cents) · lc 1: Chords · lv its plane;up;right
 // once moved by hand · d the Diamond's numbers, in the order added ·
-// b Beats' tones after the 1/1 · ba the active one (1 the first) · bm 1: the 1/1 muted · tp Table's primes · tx its
+// b Beats' tones · ba the one in hand (0 the first; left out when the last) · tp Table's primes · tx its
 // typed primes past 19 that are off · sp, sx Scatter's · hd Hasse's directions (−3: ÷3, 0: none).
 // A preset goes by its exact label.
 S.link = (() => {
@@ -104,7 +104,7 @@ S.link = (() => {
     return s;
   };
   const ampsIn = (t) => {
-    if (t.length % 2 || t.length > 128 || !t || [...t].some((ch) => !B64.includes(ch))) return null;
+    if (t.length % 2 || t.length > 128 || t.length < 16 || (t.length > 16 && t.endsWith('AA')) || [...t].some((ch) => !B64.includes(ch))) return null;
     return Array.from({ length: 64 }, (_, i) => (2 * i < t.length ? (B64.indexOf(t[2 * i]) * 64 + B64.indexOf(t[2 * i + 1])) / LEVELS : 0));
   };
   const timbreOut = () => {
@@ -167,7 +167,17 @@ S.link = (() => {
 
   /* fields -> state: what is missing or unreadable is the default, and the toast names what wasn't read (the user,
      2026-11-24: on opening a link or pasting one, not on a tab switch, which reads no fields) */
-  const NAMES = { a: '1/1', s: 'scale', m: 'mutes', h: 'timbre', j: 'Lattice notes', c: 'Cycle', p: 'Spiral', x: 'axes', d: 'Diamond', b: 'Beats' };
+  const NAMES = { a: '1/1', s: 'scale', m: 'mutes', h: 'timbre', hc: 'timbre', j: 'Lattice notes', jc: 'Lattice notes', l: 'Lattice notes', c: 'Cycle', cc: 'Cycle',
+    p: 'Spiral', pc: 'Spiral', x: 'axes', ln: 'Lattice view', lc: 'Lattice view', lv: 'Lattice view', d: 'Diamond', b: 'Beats', ba: 'Beats',
+    tp: 'Table', tx: 'Table', sp: 'Scatter', sx: 'Scatter', hd: 'Hasse' };
+  // fields read back by what the state writes again (fields()): a value it doesn't write, nor leaves out as its default, wasn't
+  // taken as written (2_1 in a scale, 7,3,5 for 3,5,7, a mute not in the scale, one Beats tone); the default each leaves out
+  const CHECKED = ['l', 'm', 'b', 'ba', 'ln', 'lc', 'lv', 'tp', 'tx', 'sp', 'sx', 'hd'];
+  const leftOut = () => {
+    const B = S.parts.beats.state();
+    return { l: '1', b: '1/1,3/2', ba: String(B.tones.length ? B.tones.length - 1 : 1), ln: 'name', tp: S.parts.table.DEF.primes.join(), sp: S.parts.scatter.DEF.primes.join(),
+      hd: S.parts.hasse.DEF.hax.join() };
+  };
   function apply(f) {
     const J = S.views.lattice, C = S.parts.cycle, P = S.parts.spiral, T = S.views.spiral, H = S.views.harmonics;
     const bad = new Set(), miss = (k, unread) => { if (unread) bad.add(NAMES[k]); };
@@ -187,6 +197,9 @@ S.link = (() => {
       if (f.s && !scale) { if (f.s.split(',').length > S.SCALE_MAX) long = true; else miss('s', true); }
       miss('m', f.m && !notesIn(f.m));
       S.setScale(scale || DEF.s, (f.m && notesIn(f.m)) || []);
+
+      // the scale as written: in order, each once, no 2/1 (S.scale's own form)
+      if (f.s && scale && !J.presetByName(f.s) && scale.join() !== S.scale.join()) miss('s', true);
 
       const [tone, n] = (f.h || '').split(',');
       const shape = tone ? shapeKey(tone) : DEF.tone, amps = tone && !S.SHAPES[shape] ? ampsIn(tone) : null;
@@ -237,6 +250,11 @@ S.link = (() => {
       S.parts.hasse.setState({ hax: primesIn(f.hd) || S.parts.hasse.DEF.hax });
 
       if (S.sel.rim && !S.inScale(S.sel.note)) S.sel.rim = false;
+
+      const out = {}, def = leftOut();
+      fields().forEach((x) => { const i = x.indexOf('='); out[x.slice(0, i)] = decodeURIComponent(x.slice(i + 1)); });
+      for (const k of CHECKED) if (f[k] != null && f[k] !== (out[k] ?? def[k])) miss(k, true);
+      for (const k of Object.keys(f)) if (!NAMES[k]) bad.add(k);   // a field no link has
     } finally { S.linkQuiet = false; }
     const names = [...bad];
     if (long || names.length) S.toast(long && !names.length ? `Link: scale over ${S.SCALE_MAX} notes` : `Link: ${[...(long ? ['scale'] : []), ...names].join(', ')} not read`);
