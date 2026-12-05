@@ -1050,8 +1050,7 @@ button.axis-pick[aria-expanded="true"] { border-color: var(--accent); background
 .sp-pick .library { padding: var(--sp-s) 0 0; border: 0; border-top: 1px solid var(--line-2); border-radius: 0; background: none; }
 /* the nudges, then "+" and Snap at the right end, one line down to 320 px phones */
 .beats-tools { display: flex; align-items: center; gap: var(--sp-s); flex-wrap: wrap; }
-.beats-end { display: flex; gap: var(--sp-s); margin-left: auto; }   /* "+" and Snap at the right end, wrapping together */
-.add-sl svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.beats-end { display: flex; gap: var(--sp-s); margin-left: auto; }   /* Snap at the right end */
 .beats-tools .nudges { margin: 0; }
 @media (max-width: 359px) { .nudge { padding: 0 4px; } }   /* 320 px phones: the four nudges, "+" and Snap on one line (with 8 px sides, 12 px short) */
 .beats-tools .nudge { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }   /* held = repeat; a swipe scrolls (the browser cancels the press) */
@@ -1077,7 +1076,6 @@ button.axis-pick[aria-expanded="true"] { border-color: var(--accent); background
 .curve-svg .sl.on.pt:not(.pm) > text { fill: var(--panel); }   /* solid graphite or silver: the panel's colour on it, as a chip */
 .curve-svg .sl.on.pt:not(.pm) .sl-x:not(:hover) path { stroke: var(--panel); }
 .curve-svg .sl-dot { fill: var(--c); }   /* as the dips' dots: the same size, no edge */
-.curve-svg .sl.ghost { opacity: var(--faint-w); pointer-events: none; }   /* where "+" would add one, while pointed at */
 .curve-svg .sl-x { cursor: pointer; }
 .curve-svg .sl-x rect { fill: transparent; }
 .curve-svg .sl-x path { fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; vector-effect: non-scaling-stroke; }

@@ -1,7 +1,8 @@
 'use strict';
 // Tones against each other: hear and see beating partials, scrub the dissonance curve.
 // Tones as sliders on the curve (the 1/1 and 3/2 at first), one in hand: the curve is its roughness against the others.
-// The curve, its dips, the nudges, the side panel and the keys move it; "+" adds one, × takes it out.
+// Dragging a slider, the nudges, the side panel and the keys move it; a press where no slider is adds one there, × or a
+// right click takes it out.
 // Lives inside the Harmonics tab and sounds with the spectrum painted there.
 S.parts.beats = (() => {
   const WINDOWS = [0.1, 0.5, 2];
@@ -84,7 +85,6 @@ S.parts.beats = (() => {
             <div class="tools beats-tools">
               <div class="nudges">${NUDGES.map(([d, key]) => `<button class="nudge" data-d="${d}" title="${key}">${d < 0 ? '−' + -d : '+' + d}</button>`).join('')}</div>
               <span class="beats-end">
-                <button class="icon-btn add-sl" data-act="addtone" title="Add a tone" aria-label="Add a tone"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 1V9M1 5H9"/></svg></button>
                 <button class="btn quiet on" data-act="snap" aria-pressed="true" title="Lock onto dips (Shift: the opposite)">Snap</button>
               </span>
             </div>
@@ -253,12 +253,12 @@ S.parts.beats = (() => {
     });
     S.seg(el, 'win', String(st.win), (v) => { st.win = +v; drawWave(); });
 
-    // scrub the curve: press and drag; the sound follows the cursor. A press on a dip's label goes to that dip; on a
-    // slider (its label, or within 8 px of its line) takes that one in hand, and it stays where it is until the pointer
-    // moves; anywhere else the slider in hand goes there
+    // a slider moves only by dragging it (the user, 2026-12-05, trying it): a press on one (its label, or within 8 px of
+    // its line) takes it in hand, and it stays where it is until the pointer moves; a press where no slider is adds one
+    // there (a dip's label: on that dip), in hand, and the drag goes on with it. The sound follows the cursor
     const scrubTo = (e) => {
       const svg = curveEl.querySelector('svg'), r = svg.getBoundingClientRect();
-      const dip = e.dip != null && st.curve?.minima[e.dip];
+      const dip = e.dipAt;
       if (dip) { moveAct(dip.c, dip.str); return; }
       const c = ((e.clientX - r.left) / r.width) * CMAX;
       // gentle magnet towards minima while Snap is on; Shift does the opposite
@@ -266,15 +266,28 @@ S.parts.beats = (() => {
       if (m) moveAct(m.c, m.str);   // exactly on the dip, as a press on its label
       else moveAct(...gridNote(S.clamp(c, 0, CMAX)));   // a position: on the 0.1¢ grid
     };
-    // a press anywhere else places the tone in hand there
+    // a new slider where a press landed (begin), in hand: the curve is now its roughness against all the others, morphing
+    // as for a take, and the press goes on as its drag. A dip's label puts it on that dip (as the curve showed it before)
+    function addAt(e) {
+      const dip = e.dip != null ? st.curve?.minima[e.dip] : null;
+      if (st.curve) morph = { ds: st.curve.ds, max: st.curve.max, t0: performance.now() };
+      const t = { c: 0, str: null };
+      st.tones.push(t);
+      st.act = t;
+      st.fromKeys = false;
+      computeCurve();   // against the others: where t stands doesn't change it
+      scrubTo(dip ? { dipAt: dip } : e);
+      rowPlayed();
+    }
     // pressed on a dip's label or a slider, the tone stays there until the pointer moves away (6 px)
     let scrubbing = null, onDip = null;
     const begin = (e) => {
+      if (e.grab == null && st.tones.length >= MAXT) { S.refuse(null, `At most ${MAXT} tones`); return; }
       scrubbing = e.pointerId;
       onDip = e.dip != null || e.grab != null ? e.clientX : null;
       try { curveEl.setPointerCapture(e.pointerId); } catch (err) {}
       if (e.grab != null) { const t = st.tones[e.grab]; if (t) { take(t); S.select(tKey(t), 'beats'); rowPlayed(); } }
-      else scrubTo(e);
+      else addAt(e);
       if (st.scrub) st.scrub.stop();   // one scrub at a time: a press whose release never came ends here
       st.scrub = S.audio.press(startVoices);   // a quick tap lasts 50 ms, like every press
       markPlaying();
@@ -284,6 +297,7 @@ S.parts.beats = (() => {
     let pend = null;
     const unpend = () => { if (pend) { clearTimeout(pend.t); pend = null; } };
     curveEl.addEventListener('pointerdown', (e) => {
+      lastType = e.pointerType;
       if (e.button || !e.target.closest('svg')) return;
       e.preventDefault();
       unpend();
@@ -297,7 +311,7 @@ S.parts.beats = (() => {
       if (pend && pend.id === e.pointerId) {
         const dx = Math.abs(e.clientX - pend.x), dy = Math.abs(e.clientY - pend.y);
         if (dy > 6 && dy >= dx) unpend();
-        else if (dx > 6) { unpend(); begin(e); }
+        else if (dx > 6) { const d = pend.down; unpend(); begin(d); }   // from where it touched: on a slider, that one
         return;
       }
       if (scrubbing !== e.pointerId) return;
@@ -331,10 +345,17 @@ S.parts.beats = (() => {
       return best;
     };
     curveEl.addEventListener('click', (e) => { if (e.target.closest('[data-slx]')) removeTone(st.act); });
-    const addBtn = el.querySelector('[data-act="addtone"]');
-    addBtn.addEventListener('click', (e) => { addTone(); if (e.detail) e.currentTarget.blur(); });
-    addBtn.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'mouse' || addBtn.disabled || !st.curve) return; morphFrom(st.curve); ghost = addSpot(true); renderCurve(); });
-    addBtn.addEventListener('pointerleave', () => { if (!ghost) return; if (ghost.of === st.curve) morphFrom(ghost.curve); ghost = null; renderCurve(); });
+    // a right click on a slider takes it out, as its × (not a touch's long press: that holds a slider, it doesn't remove it)
+    let lastType = 'mouse';
+    curveEl.addEventListener('contextmenu', (e) => {
+      if (!e.target.closest('svg')) return;
+      e.preventDefault();
+      if (lastType === 'touch') return;
+      const i = grabAt(e);
+      if (i == null) return;
+      if (st.tones.length <= MINT) { S.refuse(null, `At least ${MINT} tones`); return; }
+      removeTone(st.tones[i]);
+    });
     // the window losing focus ('release', as S.holdOn): its pointerup may never come
     S.on('release', () => { unpend(); if (scrubbing !== null) end({ pointerId: scrubbing, type: 'pointercancel' }); });
 
@@ -426,39 +447,8 @@ S.parts.beats = (() => {
     st.act = t;
     tonesChanged();
   }
-  // "+": a new slider where it sounds best with all the others, the curve's deepest dip that is no tone already (a unison),
-  // in hand; at most MAXT. addSpot finds it: the curve against all of them, left in st.curve (keep: the shown one is put back)
-  function addSpot(keep) {
-    const was = st.act, curve = st.curve, t = { c: 0, str: null };
-    st.act = t;   // not among the tones: the curve is against all of them
-    computeCurve();
-    const m = st.curve.minima.filter((x) => !st.tones.some((u) => Math.abs(u.c - x.c) < 2)).sort((a, b) => a.d - b.d)[0];
-    if (m) Object.assign(t, m.str ? tone(m.str) : { c: m.c, str: null });
-    else {   // no dip: the middle of the widest gap
-      const cs = [0, ...st.tones.map((u) => u.c).sort((a, b) => a - b), CMAX];
-      let g = 0;
-      for (let i = 1; i < cs.length - 1; i++) if (cs[i + 1] - cs[i] > cs[g + 1] - cs[g]) g = i;
-      const [c, str] = gridNote((cs[g] + cs[g + 1]) / 2);
-      Object.assign(t, { c, str });
-    }
-    if (keep) { const all = st.curve; st.act = was; st.curve = curve; return { t, curve: all, of: curve }; }
-    return t;
-  }
-  function addTone() {
-    if (st.tones.length >= MAXT) return;
-    const shown = ghost && ghost.of === st.curve ? ghost.curve : st.curve;   // the preview's curve is the one it adds with
-    ghost = null;
-    if (shown) morph = { ds: shown.ds, max: shown.max, t0: performance.now() };   // before the curve changes
-    const t = addSpot();
-    st.tones.push(t);
-    rowPlayed();
-    tonesChanged();
-  }
-  // a mouse over "+" shows, faint, the slider it would add, and the curve it would have (against all of them), morphing
-  // there and back; gone when it leaves or adds, or when the curve is recomputed (ghost.of: the curve it was made beside)
-  let ghost = null;
-  const morphFrom = (c) => { if (c) morph = { ds: c.ds, max: c.max, t0: performance.now() }; };
-  // ×: the slider in hand goes (never below MINT); the one before it in the order added is taken in hand
+  // × or a right click: the slider goes (never below MINT); if it was in hand, the one before it in the order added is
+  // taken in hand
   function removeTone(t) {
     const i = st.tones.indexOf(t);
     if (i < 0 || st.tones.length <= MINT) return;
@@ -770,9 +760,8 @@ S.parts.beats = (() => {
   // dips' labels under the curve, the cent numbers. Labels are 14 px on screen at any width (k: drawing units per px)
   function renderCurve() {
     if (!st.curve) return;
-    if (ghost && ghost.of !== st.curve) ghost = null;
-    const { xs, ds, max, minima } = ghost ? ghost.curve : st.curve;
-    const against = ghost ? st.tones : others();   // the preview's curve is against all of them
+    const { xs, ds, max, minima } = st.curve;
+    const against = others();
     const k = 640 / (curveEl.clientWidth || 640);
     const W = 640, X = (c) => (c / CMAX) * W;
     const cs = getComputedStyle(curveEl), font = `600 ${cs.getPropertyValue('--fs-m').trim() || '14px'} ${cs.getPropertyValue('--sans')}`;
@@ -784,7 +773,7 @@ S.parts.beats = (() => {
     const PH = 24 * k, ROWH = PH + 4 * k, XW = 18 * k, removable = st.tones.length > MINT;
     const lab = (t) => { const r = t.str && S.ratio(t.str); return r && !S.isCents(r) ? r.label : `${S.fmtC(r ? r.cents : t.c)}¢`; };
     const rowsEnd = [];
-    const pills = [...st.tones.map((t, i) => ({ t, i })), ...(ghost ? [{ t: ghost.t, i: -1, ghost: true }] : [])].sort((a, b) => a.t.c - b.t.c).map((p) => {
+    const pills = st.tones.map((t, i) => ({ t, i })).sort((a, b) => a.t.c - b.t.c).map((p) => {
       const on = p.t === st.act, w = textW(lab(p.t)) * k + 20 * k + (on && removable ? XW - 6 * k : 0);
       const x0 = S.clamp(X(p.t.c) - w / 2, -mL, W + mR - w);
       let row = rowsEnd.findIndex((end) => end + 4 * k <= x0);
@@ -795,7 +784,7 @@ S.parts.beats = (() => {
     const laneH = Math.max(1, rowsEnd.length) * ROWH + 4 * k, base = laneH;
     const top = base + 10, total = base + 180 + Math.round(104 * k), limit = total - 28 * k;   // dip labels end above the cent numbers
     // the dips: not where a slider stands (its unison: its label is in the lane), simplest first
-    const sorted = minima.filter((m) => ![...against, ...(ghost ? [ghost.t] : [])].some((t) => Math.abs(t.c - m.c) < 0.5)).sort((a, b) => a.w - b.w || a.c - b.c);
+    const sorted = minima.filter((m) => !against.some((t) => Math.abs(t.c - m.c) < 0.5)).sort((a, b) => a.w - b.w || a.c - b.c);
     // dip labels sit below each dip; one that would touch a placed label or leader line steps down a row (dips have
     // different heights, so rows don't line up: test the actual boxes). Simple ratios are placed first, so a crowded
     // stretch keeps 5/4 and drops 13/12, not the other way round
@@ -851,18 +840,17 @@ S.parts.beats = (() => {
     const cy = (c) => Y(curveAt(c, against, partials()));
     pills.sort((a, b) => a.on - b.on);
     const clsOf = (t) => (t.str ? S.ratio(t.str).cls : 'pt');
-    pills.forEach(({ t, on, row, ghost: g }) => {   // each line from its label to the bottom, under every label
-      const x = X(t.c), dot = ghost ? g : on;   // while previewing, the new one stands on the curve, not the one in hand
-      svg += `<g class="sl ${clsOf(t)}${on ? ' on' : ''}${g ? ' ghost' : ''}"><line x1="${x}" x2="${x}" y1="${row * ROWH + 2 * k + PH}" y2="${axis}"/>${dot ? `<circle class="sl-dot" cx="${x}" cy="${cy(t.c)}" r="${2.6 * k}"/>` : ''}</g>`;
+    pills.forEach(({ t, on, row }) => {   // each line from its label to the bottom, under every label
+      const x = X(t.c), dot = on;
+      svg += `<g class="sl ${clsOf(t)}${on ? ' on' : ''}"><line x1="${x}" x2="${x}" y1="${row * ROWH + 2 * k + PH}" y2="${axis}"/>${dot ? `<circle class="sl-dot" cx="${x}" cy="${cy(t.c)}" r="${2.6 * k}"/>` : ''}</g>`;
     });
-    pills.forEach(({ t, i, on, w, x0, row, ghost: g }) => {
+    pills.forEach(({ t, i, on, w, x0, row }) => {
       const y0 = row * ROWH + 2 * k;
-      svg += `<g class="sl ${clsOf(t)}${on ? ' on' : ''}${g ? ' ghost' : ''}"${g ? '' : ` data-sl="${i}"`}>
+      svg += `<g class="sl ${clsOf(t)}${on ? ' on' : ''}" data-sl="${i}">
         <rect x="${x0}" y="${y0}" width="${w}" height="${PH}" rx="${PH / 2}"/><text x="${x0 + 10 * k}" y="${y0 + PH / 2}" dy="${S.DY_SANS}">${lab(t)}</text>
         ${on && removable ? `<g class="sl-x" data-slx><rect x="${x0 + w - XW - 4 * k}" y="${y0}" width="${XW + 4 * k}" height="${PH}"/><path d="M${x0 + w - XW + 1 * k} ${y0 + PH / 2 - 4 * k}l${8 * k} ${8 * k}m0 ${-8 * k}l${-8 * k} ${8 * k}"/><title>Remove</title></g>` : ''}</g>`;
     });
     curveEl.innerHTML = svg + '</svg>';
-    el.querySelector('[data-act="addtone"]').disabled = st.tones.length >= MAXT;
   }
 
   function drawWave() {
