@@ -247,8 +247,8 @@ S.parts.cycle = (() => {
     el = root;
     el.innerHTML = `
       <div class="toolbar">
-        <label class="field">Outer<input type="number" class="ratio-in num-in" data-in="n" min="1" max="${NMAX}" step="1" inputmode="numeric" aria-label="Outer steps"></label>
-        <label class="field">Inner<input type="number" class="ratio-in num-in" data-in="m" min="1" max="${MMAX}" step="1" inputmode="numeric" aria-label="Inner intervals"></label>
+        <label class="field">Outer<input type="number" class="text-in num-in" data-in="n" min="1" max="${NMAX}" step="1" inputmode="numeric" aria-label="Outer steps"></label>
+        <label class="field">Inner<input type="number" class="text-in num-in" data-in="m" min="1" max="${MMAX}" step="1" inputmode="numeric" aria-label="Inner intervals"></label>
       </div>
       ${S.useFig(`<div class="panel">
         <div class="toolbar chart-head">
@@ -256,7 +256,7 @@ S.parts.cycle = (() => {
           <span class="head-btns"><button class="btn quiet" data-act="chain"><span class="ico seq"></span>Chain</button><button class="btn quiet" data-act="cscale"><span class="ico seq"></span>Scale</button></span>
         </div>
         <div class="cycle"><div data-svg></div>
-          <input type="search" enterkeyhint="done" class="ratio-in step-in" data-in="step" spellcheck="false" aria-label="Step size" hidden>
+          <input type="search" enterkeyhint="done" class="text-in step-in" data-in="step" spellcheck="false" aria-label="Step size" hidden>
         </div>
       </div>`)}`;
     clockEl = side.clock;

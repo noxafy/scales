@@ -66,7 +66,7 @@ S.numbers = (() => {
     },
     out: (st) => ({ primes: [...st.primes].sort((a, b) => a - b), extra: st.extra }),
     odd: (st) => [...st.primes].sort((a, b) => a - b),
-    html: (st) => `<div class="chips nprimes" data-tools aria-label="Primes">${[...PRIMES, ...st.extra].map((p) => `<button class="chip ${S.primeClass(p)}${st.primes.has(p) ? ' on' : ''}" data-p="${p}" aria-pressed="${st.primes.has(p)}">${p}</button>`).join('')}<input type="search" enterkeyhint="done" class="ratio-in prime-in" data-in="prime" placeholder="p ⏎" spellcheck="false" inputmode="numeric" aria-label="Another prime, Enter to add"></div>`,
+    html: (st) => `<div class="chips nprimes" data-tools aria-label="Primes">${[...PRIMES, ...st.extra].map((p) => `<button class="chip ${S.primeClass(p)}${st.primes.has(p) ? ' on' : ''}" data-p="${p}" aria-pressed="${st.primes.has(p)}">${p}</button>`).join('')}<input type="search" enterkeyhint="done" class="text-in prime-in" data-in="prime" placeholder="p ⏎" spellcheck="false" inputmode="numeric" aria-label="Another prime, Enter to add"></div>`,
     // changed(p, same): save, the controls again unless same, draw; p a prime just typed, which the kind may need to reach
     wire(root, st, changed, fig) {
       root.addEventListener('click', (e) => {

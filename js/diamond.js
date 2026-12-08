@@ -43,7 +43,7 @@ S.parts.diamond = (() => {
     idsEl = el.querySelector('[data-ids]');
     // the number field sits right after the last chip; it survives the chips being redrawn
     idIn = document.createElement('input');
-    Object.assign(idIn, { type: 'search', enterKeyHint: 'done', className: 'ratio-in id-in', placeholder: 'n ⏎', inputMode: 'numeric', spellcheck: false });
+    Object.assign(idIn, { type: 'search', enterKeyHint: 'done', className: 'text-in id-in', placeholder: 'n ⏎', inputMode: 'numeric', spellcheck: false });
     idIn.setAttribute('aria-label', 'Add any number, Enter to add');
     idIn.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter') return;

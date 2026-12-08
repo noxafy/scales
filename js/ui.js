@@ -711,7 +711,7 @@
       const h = (r) => (r.nd ? Number(r.n * r.d) : Infinity);   // a long one last, its n/d never made
       return h(x) - h(y) || x.cents - y.cents;
     });
-    const input = `<input type="search" enterkeyhint="done" class="ratio-in" placeholder="${placeholder}" spellcheck="false" aria-label="${placeholder.replace(' ⏎', '')}, Enter to use">`;
+    const input = `<input type="search" enterkeyhint="done" class="text-in" placeholder="${placeholder}" spellcheck="false" aria-label="${placeholder.replace(' ⏎', '')}, Enter to use">`;
     // this browser's own chips, by pitch: the scale's notes, typed ratios and the view's own steps; keep: chosen (on or also)
     // a view's steps (the Spiral's): {key, c, cls, on, html(), title()}, all kept in the short row while there are at most
     // OWN_MAX, past that the chosen one, the rest behind "+ more" as any own chip (all kept, 9999 different intervals were
@@ -724,7 +724,7 @@
       .sort((a, b) => a.c - b.c);
     const ownShown = (items) => (ownAll || items.length <= OWN_MAX ? items : items.filter((x, i) => i < OWN_MAX || x.keep));
     const render = () => {
-      const old = root.querySelector('.ratio-in'), kept = old && document.activeElement === old ? old.value : null;
+      const old = root.querySelector('.text-in'), kept = old && document.activeElement === old ? old.value : null;
       const items = own(), shown = ownShown(items);
       const extras = shown.map((x) => x.html());
       if (items.length > OWN_MAX && !ownAll) extras.push(`<button class="chip more" data-ownmore>+ ${items.length - shown.length} more</button>`);
@@ -742,20 +742,20 @@
           }).join('')}</div></div>` : ''}
         </div>` : ''}
         <div class="chips picker-own">${extras.join('')}${input}</div>`;
-      const inp = root.querySelector('.ratio-in');
+      const inp = root.querySelector('.text-in');
       if (kept != null && inp) { inp.value = kept; inp.focus({ preventScroll: true }); }
       if (onField && inp) onField(inp, kept != null);
     };
     root.addEventListener('click', (e) => {
       if (e.target.closest('[data-more]')) { open = !open; if (!open) ownAll = false; render(); return; }
       // the button goes with the row it opened: from the keyboard the focus moves on to the field
-      if (e.target.closest('[data-ownmore]')) { ownAll = true; render(); if (!e.detail) root.querySelector('.ratio-in')?.focus(); return; }
+      if (e.target.closest('[data-ownmore]')) { ownAll = true; render(); if (!e.detail) root.querySelector('.text-in')?.focus(); return; }
       if (e.target.closest('[data-ownless]')) { ownAll = false; render(); if (!e.detail) root.querySelector('[data-ownmore]')?.focus(); return; }
       const c = e.target.closest('[data-r]');
       if (c) { onPick(c.dataset.r); render(); }
     });
     root.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter' || !e.target.matches('.ratio-in')) return;
+      if (e.key !== 'Enter' || !e.target.matches('.text-in')) return;
       const str = parse(e.target.value);
       if (!str) { S.refuse(e.target, why(e.target.value)); return; }
       // typed ratios stay at hand as chips (a ratio in the octave, or one with cents; the Spiral's 9/4 or 700¢ don't)
@@ -765,7 +765,7 @@
       if (onTyped) onTyped(str);
       onPick(str);
       render();
-      root.querySelector('.ratio-in').focus();
+      root.querySelector('.text-in').focus();
     });
     root.addEventListener('input', (e) => e.target.classList && e.target.classList.remove('bad'));
     S.on('scale', S.whenShown(root)(render));   // a hidden picker draws when it next shows

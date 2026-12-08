@@ -282,7 +282,7 @@ select {
 @property --chev { syntax: '<color>'; inherits: false; initial-value: transparent; }
 @property --drawer-x { syntax: '<length>'; inherits: true; initial-value: 0px; }
 :where(.tabs a, .sub-tabs a, .seg button, .nudge, .chip, .smute, .icon-btn, .pan, .pan-n, .run-dir, .kb-key, .srow, .sstep, .scale-list .sc, .field select,
-       .g-field, .g-field select, .ratio-in, .sadd-in, .pnum, .pbtn, .axis-pick select, button.axis-pick, .axis-pick .arr, .nnum,
+       .g-field, .g-field select, .text-in, .sadd-in, .pnum, .pbtn, .axis-pick select, button.axis-pick, .axis-pick .arr, .nnum,
        .brow[data-pp], .brow[data-ear], .readout .big .hl[data-ro], .clock-et, .clock-label.et, .tok-x, .srm, .hl-more, .hl-less, .lmore, .lless,
        .knob, #g-settings svg, .carc path, .iarc path, .alock circle, .alock path, .alock rect, .a-lab, .i-lab, .ipin .pin-line,
        .sp-seg path, .hnode rect, .dcell > polygon, .dhead rect, .node .base, .node .track, .tri, .ehit, .sel-opt, .kb-shift kbd) { transition: var(--tr); }
@@ -303,8 +303,8 @@ select {
 :is(.clock-dot, .cdot, .sp-dot).pt:not(.sel, .hot, .held) { transition: opacity var(--hover-t), fill var(--hover-t), stroke var(--hover-t); }   /* a ring lights at once */
 @media (hover: hover) {
   :is(.tabs a, .sub-tabs a, .seg button, .nudge, .chip:not([class*=" p"]), .smute, .btn, .icon-btn, .pan, .run-dir,
-      .kb-key, .srow, .sstep, .field select, .ratio-in, .sadd-in, .menu-ver):not(.on, .held, .hot, .sel, .live, .none, .mute, :disabled, :focus-visible):hover { color: var(--ink); }
-  :is(.nudge, .chip, .smute, .btn, .icon-btn, .pan, .field select, .g-field, .ratio-in, .sadd-in):not(.on, .held, .hot, .live, :disabled, :focus-visible):hover { border-color: var(--ink-3); }
+      .kb-key, .srow, .sstep, .field select, .text-in, .sadd-in, .menu-ver):not(.on, .held, .hot, .sel, .live, .none, .mute, :disabled, :focus-visible):hover { color: var(--ink); }
+  :is(.nudge, .chip, .smute, .btn, .icon-btn, .pan, .field select, .g-field, .text-in, .sadd-in):not(.on, .held, .hot, .live, :disabled, :focus-visible):hover { border-color: var(--ink-3); }
   :is(.field select, .g-field:hover select):hover { --chev: var(--ink); }
   :is(.chip[class*=" p"], .pnum, .pbtn, .axis-pick:not(.off) select, button.axis-pick, .kb-key):not(.on, .held, .hot, .sel, .none, :disabled, :focus-visible):hover { border-color: var(--c); }
   /* a prime's colour also tints its face, as a Lattice node's (the user's idea, 2026-11-20); the black keys stay black */
@@ -554,11 +554,11 @@ main { max-width: 1320px; margin: 0 auto; padding: var(--bar-top) var(--sp) var(
 .seg .badge { display: inline-block; min-width: 15px; padding: 0 4px; margin-left: 4px; border-radius: 8px; background: var(--c, var(--p7)); color: #fff; font-size: var(--fs-m); line-height: 15px; }
 
 .field { display: flex; align-items: center; gap: var(--sp-s); color: var(--ink-3); font-size: var(--fs-m); font-weight: 600; }
-.field select, .ratio-in {
+.field select, .text-in {
   background-color: var(--panel); border: 1px solid var(--line); border-radius: 999px;
   height: 36px; padding: 7px 12px; color: var(--ink); font-size: var(--fs-m); outline: none;   /* 36: the controls' height (padding and a line alone made 36.3) */
 }
-.field select:focus, .ratio-in:focus { border-color: var(--accent); }
+.field select:focus, .text-in:focus { border-color: var(--accent); }
 .field select { font-weight: 400; padding-right: 30px; }   /* dropdown text, as Tone and the anchor note (.field itself is a 600 label); room for the chevron, after the padding above */
 input.bad { border-color: var(--bad) !important; }
 .nudge {
@@ -581,9 +581,9 @@ input.bad { border-color: var(--bad) !important; }
 .chip.et { --c: var(--pt); border-style: dashed; }
 .chip.et:not(.on), .chip.more:not(.on) { border-color: var(--dash); }   /* on, the fill's edge stays hidden, as every chip's */
 .picker { display: flex; flex-direction: column; gap: var(--sp-s); }
-.ratio-in { width: 96px; height: 28px; padding: 0 12px; font-size: var(--fs-m); flex: none; }
-input[type="search"].ratio-in { -webkit-appearance: none; appearance: none; }   /* search: the one type phones may spare the AutoFill bar */
-input[type="search"].ratio-in::-webkit-search-cancel-button { display: none; }
+.text-in { width: 96px; height: 28px; padding: 0 12px; font-size: var(--fs-m); flex: none; }
+input[type="search"].text-in { -webkit-appearance: none; appearance: none; }   /* search: the one type phones may spare the AutoFill bar */
+input[type="search"].text-in::-webkit-search-cancel-button { display: none; }
 .chip.more { --c: var(--ink-3); border-style: dashed; }
 /* both labels in one cell, the other one hidden: the button is as wide either way, so opening the
    library never moves it to another line */
@@ -1435,7 +1435,7 @@ html { -webkit-tap-highlight-color: transparent; }
 .sp-dot.pt { fill: var(--panel); stroke: var(--c); stroke-width: 1.5; }
 .sp-dot.sel { stroke: var(--accent); stroke-width: 3; }
 .sp-dot.hot { stroke: var(--sounding); stroke-width: 2; }
-.sp-pick .ratio-in { width: 140px; }   /* takes cents and k\N too */
+.sp-pick .text-in { width: 140px; }   /* takes cents and k\N too */
 /* the path's runs: one chip per run (count × interval), the chosen one filled; + adds a run */
 .sp-runs { flex-wrap: wrap; gap: var(--sp-s); }
 .sp-run .arr { width: 12px; height: 12px; vertical-align: -1px; margin-right: 2px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transform: rotate(-90deg); }
@@ -1453,7 +1453,7 @@ html { -webkit-tap-highlight-color: transparent; }
 .chip.tok.sp-run > .run-dir { height: 20px; background: var(--panel); color: var(--ink); width: 20px; padding: 0; display: inline-grid; place-items: center; }
 .sp-run .run-dir .arr { margin: 0; }
 .chip.tok.sp-run > .run-dir + button { padding-left: 5px; }
-.sp-pick .ratio-in.on { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.sp-pick .text-in.on { box-shadow: inset 0 0 0 1.5px var(--accent); }
 .spiral-svg.runs .sp-seg:not(.cur):not(.hot), .spiral-svg.runs .sp-mass:not(.cur) { opacity: var(--faint-w); }   /* with more than one run, the others fade, each step whole: a tempered band's hollow centre with it (alone it stayed opaque and cut through what lay under) */
 /* the Cycle's Outer and Inner on phones: narrower number boxes */
 @media (max-width: 600px) {

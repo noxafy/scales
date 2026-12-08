@@ -674,7 +674,7 @@
     // a drawn plus until focused: above the rows, it read as a note to play (the user's test, 2026-11-19)
     const add = document.createElement('div');
     add.className = 'sadd';
-    add.innerHTML = '<input type="search" enterkeyhint="done" class="ratio-in sadd-in" placeholder=" " spellcheck="false" autocomplete="off" aria-label="Add a note to the scale: p/q, cents or k\\N, Enter to add">';
+    add.innerHTML = '<input type="search" enterkeyhint="done" class="text-in sadd-in" placeholder=" " spellcheck="false" autocomplete="off" aria-label="Add a note to the scale: p/q, cents or k\\N, Enter to add">';
     const addIn = add.firstChild;
     // off on a full scale, as the readout's + (S.addBtn), its tooltip saying why (on the box: a disabled field shows none)
     const addSync = () => { const full = S.scaleFull(); if (full && document.activeElement === addIn) addIn.blur(); addIn.disabled = full; add.title = full ? `Scale full: ${S.SCALE_MAX} notes` : ''; };
@@ -979,7 +979,7 @@
         rows += `<div class="srow ${r.cls}${mute ? ' mute' : ''}${str === sel ? ' sel' : ''}" data-r="${str}">
           <span class="sc"><button class="smute" data-mute="${str}" aria-pressed="${mute}" aria-label="mute ${str}" title="Mute">M</button></span>
           <span class="sc et"><b>${S.labelHTML(sp.name)}</b><span class="mono num dev ${Math.abs(sp.dev) > 10 ? 'far' : ''}" title="${S.exactDev(sp.dev)}">${S.fmtDev(sp.dev)}</span></span>
-          <span class="sc">${str === editing ? `<input type="search" class="ratio-in srow-edit" value="${S.esc(S.noteText(str))}" enterkeyhint="done" spellcheck="false" autocomplete="off" aria-label="Change ${str}: p/q, cents or k\\N, Enter to change, Esc to keep">`
+          <span class="sc">${str === editing ? `<input type="search" class="text-in srow-edit" value="${S.esc(S.noteText(str))}" enterkeyhint="done" spellcheck="false" autocomplete="off" aria-label="Change ${str}: p/q, cents or k\\N, Enter to change, Esc to keep">`
             : `<span class="mono"${S.ndTip(r) ? ` title="${S.ndTip(r)}"` : ''}>${labelHTML(r.label, str)}</span>`}</span>
           <span class="sc"><span class="mono num" title="${S.exactC(r.cents)}">${S.fmtC(r.cents)}</span></span>
           <span class="sc"><button class="srm" data-more="${str}" aria-label="${str}: edit, copy, remove" title="Edit, copy, remove" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 4 16" aria-hidden="true"><circle cx="2" cy="2" r="1.5"/><circle cx="2" cy="8" r="1.5"/><circle cx="2" cy="14" r="1.5"/></svg></button></span>
