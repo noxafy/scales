@@ -523,7 +523,7 @@ S.parts.lattice = (() => {
       onTyped: () => { typed = true; },
       onPick: (s) => { const i = popAx; closePop(!typed); typed = false; setAxis(i, s); },
     });
-    el.querySelectorAll('[data-ax]').forEach((b) => b.addEventListener('click', () => openPop(+b.dataset.ax)));
+    S.menuBtn(el, 'button[data-ax]', (b) => openPop(+b.dataset.ax));
     // shut by a press elsewhere or Esc; placed anew when the window changes size (a phone's keyboard opening for the field)
     window.addEventListener('pointerdown', (e) => { if (pop && !pop.contains(e.target) && !popBtn().contains(e.target)) closePop(false); }, true);
     window.addEventListener('resize', placePop);

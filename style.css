@@ -206,8 +206,6 @@ select {
 /* settings: a small menu under the gear */
 .settings { position: relative; }
 #g-settings svg { width: 17px; height: 17px; fill: var(--panel); stroke: var(--ink-2); stroke-width: 1.5; stroke-linecap: round; }
-#g-settings.on svg { stroke: var(--ink); }
-#g-settings.on { border-color: var(--accent); background: var(--accent-soft); }   /* open: chosen, as every open control */
 .menu {
   position: absolute; right: 0; top: calc(100% + 8px); z-index: 20;
   display: grid; grid-template-columns: auto auto; align-items: center; gap: var(--sp-s) var(--sp); padding: var(--sp);
@@ -303,12 +301,12 @@ select {
 :is(.clock-dot, .cdot, .sp-dot).pt:not(.sel, .hot, .held) { transition: opacity var(--hover-t), fill var(--hover-t), stroke var(--hover-t); }   /* a ring lights at once */
 @media (hover: hover) {
   :is(.tabs a, .sub-tabs a, .seg button, .nudge, .chip:not([class*=" p"]), .smute, .btn, .icon-btn, .pan, .run-dir,
-      .kb-key, .srow, .sstep, .field select, .text-in, .sadd-in, .menu-ver):not(.on, .held, .hot, .sel, .live, .none, .mute, :disabled, :focus-visible):hover { color: var(--ink); }
-  :is(.nudge, .chip, .smute, .btn, .icon-btn, .pan, .field select, .g-field, .text-in, .sadd-in):not(.on, :focus-within, .held, .hot, .live, :disabled, :focus-visible):hover { border-color: var(--ink-3); }
-  :is(.field select, .g-field:hover select):hover { --chev: var(--ink); }
-  :is(.chip[class*=" p"], .pnum, .pbtn, .axis-pick:not(.off) select, button.axis-pick, .kb-key):not(.on, .held, .hot, .sel, .none, :disabled, :focus-visible):hover { border-color: var(--c); }
+      .kb-key, .srow, .sstep, .field select, .text-in, .sadd-in, .menu-ver):not(.on, [aria-expanded="true"], .held, .hot, .sel, .live, .none, .mute, :disabled, :focus-visible, :active):hover { color: var(--ink); }
+  :is(.nudge, .chip, .smute, .btn, .icon-btn, .pan, .field select, .g-field, .text-in, .sadd-in):not(.on, [aria-expanded="true"], :focus-within, :has(select[aria-expanded="true"]), .held, .hot, .live, :disabled, :focus-visible, :active):hover { border-color: var(--ink-3); }
+  :is(.field select, .g-field:hover select):not([aria-expanded="true"]):hover { --chev: var(--ink); }
+  :is(.chip[class*=" p"], .pnum, .pbtn, .axis-pick:not(.off) select, button.axis-pick, .kb-key):not(.on, .held, .hot, .sel, .none, :disabled, :focus-visible, :active, [aria-expanded="true"]):hover { border-color: var(--c); }
   /* a prime's colour also tints its face, as a Lattice node's (the user's idea, 2026-11-20); the black keys stay black */
-  :is(.chip[class*=" p"], .pnum, .pbtn, .axis-pick:not(.off) select, button.axis-pick, .kb-key:not(.blk), .nnum):not(.on, .held, .hot, .sel, .none, :disabled, :focus-visible):hover {
+  :is(.chip[class*=" p"], .pnum, .pbtn, .axis-pick:not(.off) select, button.axis-pick, .kb-key:not(.blk), .nnum):not(.on, .held, .hot, .sel, .none, :disabled, :focus-visible, :active, [aria-expanded="true"]):hover {
     background-color: color-mix(in srgb, var(--c) var(--on-w), var(--panel));
   }
   /* an axis without a prime is a neutral control */
@@ -317,7 +315,8 @@ select {
   :is(.seg button, .run-dir):not(.on, :disabled):hover { box-shadow: inset 0 0 0 1px var(--ink-3); }
   .nnum:not(.sel, .hot, .held):hover { box-shadow: inset 0 0 0 1px var(--c); }
   .nnum.sel:not(.hot, .held):hover { background-color: color-mix(in srgb, var(--c) var(--on-w), var(--panel)); }   /* selected: the tint, its accent ring stays */
-  :is(.btn.on, .icon-btn.on, .chip.on, .smute.on, .srow.mute .smute, #g-panic.live, .pan-n):not(.held, .hot):hover { --ov: var(--solid-hover); }
+  :is(.btn.on, .icon-btn.on, .chip.on, .smute.on, .srow.mute .smute, #g-panic.live, .pan-n, #g-settings[aria-expanded="true"], .link-btn[aria-expanded="true"], .chip.more[aria-expanded="true"]):not(.held, .hot, :active):hover { --ov: var(--solid-hover); }
+  button.axis-pick[aria-expanded="true"]:hover { background-color: color-mix(in srgb, var(--panel) var(--on-w), var(--c)); }   /* open: a step toward shut, as every solid control */
   /* tints: a step deeper (rows in their note's colour, steps and Beats' pairs in the accent, as their pressed and playing looks) */
   .seg button.on:hover { background-color: color-mix(in srgb, var(--accent) calc(2 * var(--on-w)), var(--panel)); }
   .srow:not(.hot, .mute):hover > .sc { background-color: color-mix(in srgb, var(--c) var(--row-w), var(--panel-2)); }
@@ -325,7 +324,7 @@ select {
   .sstep:not(.held, .hot):hover > .sc { background-color: color-mix(in srgb, var(--accent) var(--row-w), var(--panel)); }
   :is(.brow[data-pp], .brow[data-ear]):not(.hot, .held):hover { background-color: color-mix(in srgb, var(--accent) var(--row-w), var(--panel-2)); }
   #g-drawer:hover svg { stroke: var(--ink); }
-  #g-settings:not(.on, :focus-visible):hover svg { stroke: var(--ink); }   /* with its button's edge */
+  #g-settings:not([aria-expanded="true"], :focus-visible):hover svg { stroke: var(--ink); }   /* with its button's edge */
   .readout .big .hl[data-ro]:not(.held, .hot, .none):hover { color: color-mix(in srgb, var(--accent) var(--edge-w), var(--ink)); }   /* a fifth of the way to ink: more contrast on the panel (brighter in dark mode), and held (ink) still a step further */
   /* a faint dot (S.clock's faint, a muted scale dot, or an unlit one of a dim circle) goes partway to lit */
   :is(.clock-dot.faint:not(.sel, .hot, .held), .clock-dot.rim.mute:not(.sel, .hot, .held), .clockwrap.dim .clock-dot:not(.rim, .in, .sel, .hot, .held, .lit)):hover { opacity: var(--faint-hover-w); }
@@ -368,7 +367,7 @@ select {
   .tri:not(.held, .hot):hover { fill: color-mix(in srgb, var(--accent) var(--on-w), transparent); }
   .ehit:not(.held, .hot):hover { stroke: color-mix(in srgb, var(--accent) var(--on-w), transparent); }
   /* Shift and the octave keys: the key's text and edge, as a control's; latched (on), a step toward off */
-  .kb-shift:not(.on, .down, :disabled):hover kbd { color: var(--ink); border-color: var(--ink-3); }
+  .kb-shift:not(.on, .down, :disabled, :active):hover kbd { color: var(--ink); border-color: var(--ink-3); }
   .kb-shift.on:hover kbd { background: color-mix(in srgb, var(--panel) var(--on-w), var(--accent)); }
   /* the switch: its edge, as a control's; on, a step toward off */
   .knob:not(:disabled, [aria-checked="true"]):hover { box-shadow: inset 0 0 0 1px var(--ink-3); }
@@ -381,7 +380,7 @@ select {
   /* Danger is one rule (the user, 2026-11-20): × on a chip, the list's Clear and Reset to defaults are quiet at rest,
      and turn red, text and edge, when pointed at; on a chosen (solid) chip too, straight on its fill (a disc of the panel
      behind it left a hole in the fill, as ⋮'s once did in a row). The chip takes its hover as well */
-  :is(.chip.tok:not(.held) .tok-x, .list-head .clear-btn, .btn.danger):not(:disabled, .armed, :focus-visible):hover { color: var(--bad); border-color: var(--bad); }
+  :is(.chip.tok:not(.held) .tok-x, .list-head .clear-btn, .btn.danger):not(:disabled, .armed, :focus-visible, :active):hover { color: var(--bad); border-color: var(--bad); }
   .ipin:not(.on):hover .pin-line { stroke: var(--ink); }
   .clock-et:not(.held):hover { stroke: var(--ink-3); }
   .clock-et:not(.held):hover + .clock-label { fill: var(--ink); }
@@ -438,8 +437,8 @@ main { max-width: 1320px; margin: 0 auto; padding: var(--bar-top) var(--sp) var(
 .pinbar { display: none; }
 #g-drawer, .scrim { display: none; }   /* only where the side panel is a drawer */
 #g-drawer svg { width: 18px; height: 18px; fill: none; stroke: var(--ink-2); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s, var(--tr); }
-#g-drawer.on svg { stroke: var(--ink); }
-#g-drawer.on svg { transform: scaleX(-1); }   /* ‹ pulls the drawer out, › puts it back */
+#g-drawer[aria-expanded="true"] svg { stroke: var(--ink); }
+#g-drawer[aria-expanded="true"] svg { transform: scaleX(-1); }   /* ‹ pulls the drawer out, › puts it back */
 @media (max-width: 960px) {
   main { grid-template-columns: minmax(0, 1fr); }
   .side-col { display: contents; }   /* the readout is pinned to the bar, the side panel a drawer */
@@ -525,7 +524,8 @@ main { max-width: 1320px; margin: 0 auto; padding: var(--bar-top) var(--sp) var(
 .btn.held { background: var(--accent); border-color: transparent; color: var(--accent-ink); }   /* playing (Chord, Play, Scale …): on, solid */
 /* Play and Chord (tap latches, hold plays while held): a long press must not select text or open a menu */
 :is([data-act="harm"], .beats-panel [data-act="play"], [data-chord]) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
-.btn.on { background: var(--accent); border-color: transparent; color: var(--accent-ink); }   /* on: solid */
+/* on (Snap, Edit, In scale, the keyboard, the chain): solid, white on it (Solid, at the end) */
+:is(.btn, .add-btn, .keyboard-btn, .link-btn).on { background-color: var(--accent); border-color: transparent; color: var(--accent-ink); }
 
 .ico { width: 12px; height: 12px; display: inline-block; position: relative; flex: none; }
 .ico.play { clip-path: polygon(10% 0, 100% 50%, 10% 100%); background: currentColor; }
@@ -586,10 +586,9 @@ input[type="search"].text-in::-webkit-search-cancel-button { display: none; }
 .chip.more { --c: var(--ink-3); border-style: dashed; }
 /* both labels in one cell, the other one hidden: the button is as wide either way, so opening the
    library never moves it to another line */
-.chip.more:is([data-more], [data-lib]) { display: inline-grid; place-items: center; }
-.chip.more.open { background: var(--accent-soft); border-color: var(--accent); border-style: solid; color: var(--ink); }   /* open: chosen */
-.chip.more:is([data-more], [data-lib]) > span { grid-area: 1 / 1; }
-.chip.more:is([data-more], [data-lib]):not(.open) > span + span, .chip.more.open:is([data-more], [data-lib]) > span:first-child { visibility: hidden; }
+.chip.more[data-lib] { display: inline-grid; place-items: center; }
+.chip.more[data-lib] > span { grid-area: 1 / 1; }
+.chip.more[data-lib]:not([aria-expanded="true"]) > span + span, .chip.more[data-lib][aria-expanded="true"] > span:first-child { visibility: hidden; }
 /* under a rule, after the everyday chips (and their library, open right under "+ more"): this browser's own chips (the scale's
    other notes, typed ratios) and the field that makes them; the same rule as over the library */
 .picker-own { padding-top: var(--sp-s); border-top: 1px solid var(--line-2); }
@@ -603,9 +602,8 @@ input[type="search"].text-in::-webkit-search-cancel-button { display: none; }
 .add-btn svg { width: 16px; height: 16px; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .add-btn .plus { stroke: currentColor; }
 .add-btn .tick { stroke: none; }
-.add-btn.on { background: var(--accent); border-color: transparent; }   /* on, as every toggle: solid, the mark white */
 .add-btn.on .plus { stroke: none; }
-.add-btn.on .tick { stroke: var(--accent-ink); }
+.add-btn.on .tick { stroke: currentColor; }
 /* the list's own head: its name and Clear */
 .list-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--sp-s); }
 .list-btns { display: inline-flex; gap: var(--sp-s); }
@@ -614,7 +612,6 @@ input[type="search"].text-in::-webkit-search-cancel-button { display: none; }
 .undo-btn svg, .keyboard-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .keyboard-btn svg { width: 18px; height: 18px; }
 .keyboard-btn svg .bk { fill: currentColor; stroke: none; }   /* the black keys filled, as on a piano, without an edge: stroked, they read as blobs (the user, 2026-11-20) */
-.keyboard-btn.on { background: var(--accent); border-color: transparent; color: var(--accent-ink); }   /* on, as every toggle */
 /* the keyboard under the list's head: the letter keys as a piano, each in its note's colour with its letter (keys.js S.keyboard) */
 .scale-list > .kb { grid-column: 1 / -1; margin: 2px 0 var(--sp-s); }
 /* a note typed straight into the scale: a slot after the last row, dashed, a "+" in its middle until focused */
@@ -669,7 +666,7 @@ input[type="search"].text-in::-webkit-search-cancel-button { display: none; }
 /* Shift: its key glyph, pressed to latch; the button around it only widens the target */
 .kb-shift { padding: 6px 2px; margin: -6px 0; border: 0; background: none; }
 .kb-shift.on kbd { background: var(--accent); border-color: transparent; color: var(--accent-ink); }   /* latched: on */
-.kb-shift.down:not(.on) kbd { background: color-mix(in srgb, var(--accent) var(--on-w), var(--panel)); border-color: var(--accent); color: var(--ink); }   /* the key held */
+.kb-shift.down:not(.on) kbd { background: var(--accent); border-color: transparent; color: var(--accent-ink); }   /* the key held: pressed, solid (Solid, at the end) */
 /* touch screens have no hover to warn with: Clear and Reset to defaults, which each throw away many things, are red at
    rest there (× removes one thing beside its label, and stays quiet) */
 @media (hover: none) { :is(.list-head .clear-btn, .btn.danger):not(:disabled, .armed) { color: var(--bad); } }   /* armed: white on its red */
@@ -764,8 +761,6 @@ input[type="search"].text-in::-webkit-search-cancel-button { display: none; }
   border: 1px solid var(--line); background: var(--panel); color: var(--ink-2); font-size: var(--fs-m); line-height: 1;   /* an icon button's look */
   touch-action: manipulation;
 }
-.pan-n:active { --ov: var(--solid-hover); }   /* as a pressed solid button: a step toward off */
-.pan:active { background: color-mix(in srgb, var(--accent) var(--on-w), var(--panel)); border-color: var(--accent); }   /* as a held .btn */
 .pan.up { top: 4px; left: 50%; transform: translateX(-50%); }
 .pan.down { bottom: 4px; left: 50%; transform: translateX(-50%); }
 /* the side arrows on the middle row, as up and down on the middle column: a row number of four characters or more (−300) on
@@ -814,7 +809,6 @@ button.axis-pick {
 }
 button.axis-pick .ax-l { max-width: 10ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* one line; its whole label is its tooltip */
 button.axis-pick:focus-visible { border-color: var(--accent); }
-button.axis-pick[aria-expanded="true"] { border-color: var(--accent); background: var(--accent-soft); }   /* open: chosen */
 .sel-pop.axis-pop { position: absolute; width: min(460px, calc(100vw - 16px)); padding: 10px; z-index: 24; }   /* in the page (it moves with it), behind the pinned readout and the drawer */
 /* many planes: the chips wrap onto more lines instead of scrolling out of sight */
 .seg.planes { flex-wrap: wrap; overflow: visible; border-radius: 18px; }
@@ -929,7 +923,6 @@ button.axis-pick[aria-expanded="true"] { border-color: var(--accent); background
   display: inline-flex; align-items: center; justify-content: center; color: var(--ink-3); cursor: pointer;
 }
 .srm svg { width: 3px; height: 12px; fill: currentColor; }
-.srm[aria-expanded="true"] { background: var(--accent-soft); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--accent); }   /* its menu open: chosen */
 /* the note being changed (Edit), in its ratio's place */
 .srow .srow-edit { width: 100%; min-width: 0; height: 28px; padding: 0 8px; font-family: inherit; }
 /* silence a note: it stays in the list and on the rim, Scale, Chord and the keys skip it */
@@ -1356,7 +1349,6 @@ html { -webkit-tap-highlight-color: transparent; }
 .fit-head.two .dot { display: none; }
 .fit-head.two .head-2 { display: block; width: max-content; }
 .link-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.link-btn.on { background: var(--accent); border-color: transparent; color: var(--accent-ink); }   /* on, as every toggle */
 .link-btn:not(.on) .linked, .link-btn.on .broken { display: none; }   /* unlinked: the chain broken */
 /* the copy over the picture and on the drawer's edge, disabled: the same look, mixed into the panel rather than by
    opacity, since it lies over the picture and the edge (as an empty black key over the white keys; the user, 2026-12-04) */
@@ -1494,6 +1486,32 @@ html { -webkit-tap-highlight-color: transparent; }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
 @media (max-width: 960px) { .toast { bottom: 96px; } }
 
+/* SOLID: one look for a button held down, on, open or playing (the user, 2026-12-08). Solid accent, white on it; a
+   danger one red; one in a note's colour (an axis pill) solid in it. Held down it lights at once (:active; on touch too,
+   as a touchstart listener is on the document) and fades out on release. A button that opens something (settings, an
+   axis pill, + more, the link or its arrow, the keyboard) is a toggle: solid while open (aria-expanded), as one that is
+   on; it opens on the press (S.menuBtn), so it has no press look of its own. Not Stop (it acts on the press, red while
+   live), not the drawer's tab (it moves), not segs (a choice: tint and ring) */
+.btn:not(:disabled):active, .icon-btn:not(:disabled, #g-panic, #g-drawer, #g-settings, .link-btn):active, .pan:not(:disabled):active,
+.nudge:not(:disabled):active, .smute:not(:disabled):active, .chip.tok.sp-run > .run-dir:not(:disabled):active,
+:is(#g-settings, .link-btn:not(.on), .chip.more)[aria-expanded="true"] {
+  background-color: var(--accent); border-color: transparent; border-style: solid; color: var(--accent-ink);
+}
+#g-settings[aria-expanded="true"] svg { stroke: var(--accent-ink); fill: var(--accent); }
+.kb-shift:not(:disabled):active kbd { background: var(--accent); border-color: transparent; color: var(--accent-ink); }
+:is(.btn.danger, .list-head .clear-btn):not(:disabled):active { background-color: var(--bad); color: #fff; }
+button.axis-pick[aria-expanded="true"] {
+  --ink-on: #fff; background-color: var(--c); border-color: transparent; color: var(--ink-on);
+  background-image: linear-gradient(45deg, transparent 50%, var(--ink-on) 50%), linear-gradient(135deg, var(--ink-on) 50%, transparent 50%);
+}
+button.axis-pick.pt:not(.pm)[aria-expanded="true"] { --ink-on: var(--panel); }   /* solid graphite or silver: the panel's colour on it, as a chip */
+button.axis-pick[aria-expanded="true"] .arr { stroke: var(--ink-on); }
+:is(.btn, .icon-btn:not(#g-drawer), .pan, .nudge, .smute, .run-dir, .kb-shift kbd):active, .kb-shift:active kbd { transition-duration: 0s; }
+/* two that aren't buttons of a pill's shape show open their own way: ⋮, a glyph without a face, keeps its dots in its
+   hover colour, ink (a disc of its own was awkward in the row; the menu beside it says it is open); a dropdown, a field,
+   takes its focus edge while our list shows, as a field does */
+.srm[aria-expanded="true"] { color: var(--ink); }
+:is(.field select, .axis-pick select)[aria-expanded="true"], .g-field:has(select[aria-expanded="true"]) { border-color: var(--accent); }
 /* FOCUS: a field that takes typing or a choice, focused, has an accent edge (the user, 2026-12-08: the list's add field
    stayed grey, Hz showed nothing). Keyed on the element, not a class, and last, so a field's own edge can't reset it;
    a field in a pill (.g-field: Hz, the settings' dropdowns) lights the pill, one without an edge (a Spiral run's count)

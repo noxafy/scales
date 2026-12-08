@@ -249,8 +249,8 @@
 
   // the settings menu: tuning anchor, theme, deleting what this site saved
   const setBtn = document.getElementById('g-settings'), menu = document.getElementById('g-menu');
-  const openMenu = (on) => { if (!on) menu.dispatchEvent(new Event('shut')); menu.hidden = !on; setBtn.setAttribute('aria-expanded', on); setBtn.classList.toggle('on', on); };
-  setBtn.addEventListener('click', () => openMenu(menu.hidden));
+  const openMenu = (on) => { if (!on) menu.dispatchEvent(new Event('shut')); menu.hidden = !on; setBtn.setAttribute('aria-expanded', on); };
+  S.menuBtn(window, '#g-settings', () => openMenu(menu.hidden));
   document.addEventListener('pointerdown', (e) => { if (!menu.hidden && !e.target.closest('.settings')) openMenu(false); });
   S.closeMenu = () => { if (menu.hidden) return false; openMenu(false); return true; };
 
@@ -321,7 +321,7 @@
   // narrow windows (the side panel would go under the picture): it is a drawer from the right instead,
   // opened by its tab above the pinned bar; the picture stays playable beside it
   const drawerBtn = document.getElementById('g-drawer'), scrim = document.getElementById('g-scrim');
-  const openDrawer = (on) => { headH(); document.body.classList.toggle('drawer-open', on); drawerBtn.classList.toggle('on', on); drawerBtn.setAttribute('aria-expanded', on); S.emit('shown'); };
+  const openDrawer = (on) => { headH(); document.body.classList.toggle('drawer-open', on); drawerBtn.setAttribute('aria-expanded', on); S.emit('shown'); };
   let drag = null, dragged = false;
   drawerBtn.addEventListener('click', () => { if (dragged) { dragged = false; return; } openDrawer(!document.body.classList.contains('drawer-open')); });
   // so does a tap on the pinned bar's background, begun and ended there, off any text (Stop, Add to scale and pressable
@@ -494,7 +494,7 @@
   // the browser's dropdown takes held keys' repeats as a search and never lets their keyups through. With a mouse a list
   // of our own opens instead, which leaves the piano keys alone (touch keeps the phone's picker, the keyboard the browser's)
   let pop = null, popSel = null;
-  const closePop = () => { if (pop) { pop.remove(); pop = popSel = null; } };
+  const closePop = () => { if (pop) { pop.remove(); popSel.setAttribute('aria-expanded', 'false'); pop = popSel = null; } };   // open: style.css, Open
   const mouse = matchMedia('(hover: hover) and (pointer: fine)');
   const popChoose = (o) => {
     const sel = popSel;
@@ -506,6 +506,7 @@
   const openPop = (sel) => {
     closePop();
     popSel = sel;
+    sel.setAttribute('aria-expanded', 'true');
     pop = document.createElement('div');
     pop.className = 'sel-pop';
     pop.setAttribute('role', 'listbox');

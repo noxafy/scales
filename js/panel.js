@@ -74,6 +74,15 @@
   document.addEventListener('pointerdown', (e) => { touched = e.pointerType === 'touch'; }, true);
   S.runPress = (e) => e.button === 0 && e.pointerType !== 'touch';
   S.runClick = (e) => e.detail === 0 || touched;
+  // a button that opens a menu (settings, ⋮, the axis pills, + more, the link and its arrow) opens it as menus do
+  // everywhere: on a mouse's press, on a touch's lift (a swipe from it scrolls), on Enter and Space (the user,
+  // 2026-12-08; the dropdowns already opened on the press). Listened in the capture phase on root (the window, where
+  // something on the way stops the press: core.js for ⋮); open(button, byKey)
+  S.menuBtn = (root, sel, open) => {
+    const at = (e) => { const b = e.target.closest?.(sel); return b && !b.disabled ? b : null; };
+    root.addEventListener('pointerdown', (e) => { const b = at(e); if (b && S.runPress(e)) open(b, false); }, true);
+    root.addEventListener('click', (e) => { const b = at(e); if (b && S.runClick(e)) open(b, e.detail === 0); }, true);
+  };
   S.seqBtn = (btn, play) => {
     btn.addEventListener('pointerdown', (e) => { if (S.runPress(e)) play(); });
     btn.addEventListener('click', (e) => { if (S.runClick(e)) play(); });
@@ -139,9 +148,7 @@
   // Use as scale, or Add to scale (the user, 2026-11-19), off while every note is already in or the scale is full
   S.useWire = (el, notes, fewest = null) => {
     const tab = el.closest('.view') || el, btns = () => tab.querySelectorAll('[data-toscale]');
-    tab.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-toscale]');
-      if (!b) return;
+    S.menuBtn(tab, '[data-toscale]', (b) => {
       const open = S.linkPopShown();
       S.closeLinkPop();
       if (open) return;
@@ -306,7 +313,11 @@
   // the link's direction, and the Cycle's and Spiral's arrow, in the look of the dropdowns' list: opts [way, label, act, off];
   // way 'to' (→, towards the scale), 'from' (←), 'add' (→ with a plus over its head). Placed and moved through as S.openMenu
   let linkPop = null;
-  const closeLinkPop = () => { if (linkPop) { linkPop.remove(); linkPop = null; } };
+  let linkBtnOpen = null;   // its button, marked open (aria-expanded) while it shows
+  const closeLinkPop = () => {
+    if (linkPop) { linkPop.remove(); linkPop = null; }
+    if (linkBtnOpen) { linkBtnOpen.setAttribute('aria-expanded', 'false'); linkBtnOpen = null; }
+  };
   const LINK_ICON = {
     to: '<svg class="arr" viewBox="0 0 18 12" aria-hidden="true"><path d="M3 6H12.5M8.5 2L12.5 6L8.5 10"/></svg>',
     from: '<svg class="arr" viewBox="0 0 18 12" aria-hidden="true"><path d="M13 6H3.5M7.5 2L3.5 6L7.5 10"/></svg>',
@@ -316,6 +327,7 @@
     closeLinkPop();
     linkPop = document.createElement('div');
     linkPop.className = 'sel-pop link-pop';
+    linkBtnOpen = b; b.setAttribute('aria-expanded', 'true');
     linkPop.setAttribute('role', 'menu');
     linkPop.innerHTML = opts.map(([way, label, , off], i) => `<button class="sel-opt" role="menuitem" data-way="${i}"${off ? ' disabled' : ''}>${LINK_ICON[way]}${label}</button>`).join('');
     document.body.append(linkPop);
@@ -334,9 +346,7 @@
   S.linkPopShown = () => !!linkPop;
   S.closeLinkPop = closeLinkPop;
   const openLinkPop = (b) => S.openLinkPop(b, [['to', 'Use as scale', S.latticeNotes.linkTo], ['from', 'From scale', S.latticeNotes.linkFrom], ['add', 'Add to scale', S.latticeNotes.linkAdd, S.latticeNotes.notes.every((x) => !S.noteKey(x) || S.inScale(x)) || S.scaleFull()]]);   // off when it adds nothing (a note no key holds adds nothing), as the Cycle's; past the limit, what fits (S.fillScale)
-  document.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-latticelink]');
-    if (!b) return;
+  S.menuBtn(document, '[data-latticelink]', (b) => {
     const open = linkPop;
     closeLinkPop();
     if (open) return;
@@ -1020,10 +1030,9 @@
       fit();
       markStep();
     };
+    S.menuBtn(window, '.srm[data-more]', (b, byKey) => { if (el.contains(b)) menu(b, byKey); });   // on the window: core.js keeps ⋮'s press from the row
     el.addEventListener('click', (e) => {
       if (e.target.closest('[data-keyboard]')) S.showKeyboard(!S.keyboardOpen());
-      const more = e.target.closest('[data-more]');
-      if (more) menu(more, e.detail === 0);
       if (e.target.closest('[data-clear]')) S.setScale([]);
       if (e.target.closest('[data-undo]')) S.undoScale();
       if (e.target.closest('[data-redo]')) S.redoScale();

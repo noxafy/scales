@@ -731,7 +731,7 @@
       else if (items.length > OWN_MAX && ownLess) extras.push('<button class="chip more" data-ownless>− less</button>');
       root.innerHTML = `
         <div class="chips">${core.map((s) => chip(s)).join('')}
-          <button class="chip more${open ? ' open' : ''}" data-more><span>+ more</span><span>− less</span></button>
+          <button class="chip more" data-lib aria-expanded="${open}"><span>+ more</span><span>− less</span></button>
         </div>
         ${open ? `<div class="library">${groups.map((g) => `
           <div class="lib-row"><span class="lib-label">${g.label}</span><div class="chips">${bySimplicity(g.list).map((s) => chip(s)).join('')}</div></div>`).join('')}
@@ -746,8 +746,8 @@
       if (kept != null && inp) { inp.value = kept; inp.focus({ preventScroll: true }); }
       if (onField && inp) onField(inp, kept != null);
     };
+    S.menuBtn(root, '[data-lib]', () => { open = !open; if (!open) ownAll = false; render(); });   // on the press, as a menu
     root.addEventListener('click', (e) => {
-      if (e.target.closest('[data-more]')) { open = !open; if (!open) ownAll = false; render(); return; }
       // the button goes with the row it opened: from the keyboard the focus moves on to the field
       if (e.target.closest('[data-ownmore]')) { ownAll = true; render(); if (!e.detail) root.querySelector('.text-in')?.focus(); return; }
       if (e.target.closest('[data-ownless]')) { ownAll = false; render(); if (!e.detail) root.querySelector('[data-ownmore]')?.focus(); return; }
