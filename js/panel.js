@@ -59,7 +59,6 @@
     S.on('edit', onChange);
     b.addEventListener('click', (e) => {
       S.editing = !S.editing;
-      if (e.detail) b.blur();   // clicked: from the keyboard the focus stays to go on from
       document.querySelectorAll('[data-act="edit"]').forEach(editShow);
       S.emit('edit', S.editing);
     });

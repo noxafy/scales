@@ -431,6 +431,9 @@
 
   // a chosen dropdown lets go of focus, so the keys reach the page again
   document.addEventListener('change', (e) => { if (e.target.matches('select')) e.target.blur(); });
+  // a button clicked with a pointer gives up the focus: kept, the first letter key played turns on the browser's focus
+  // ring around it (the keyboard button's, the user, 2026-12-08); from the keyboard (a click of detail 0) it stays to go on from
+  document.addEventListener('click', (e) => { const b = e.target.closest?.('button'); if (b && e.detail && document.activeElement === b) b.blur(); });
 
   /* keyboard */
   const isEnter = (code) => code === 'Enter' || code === 'NumpadEnter';
@@ -470,7 +473,7 @@
     // Alt reaches the views only with arrows (Beats: Alt+arrow = 0.1¢)
     if (e.metaKey || e.ctrlKey || (e.altKey && !e.code.startsWith('Arrow')) || typing(e)) return;
     if (claimsKey(e.code)) return;
-    // Space doesn't press again whatever button was clicked last
+    // Space doesn't press again whatever button was clicked last (a clicked one gives up the focus anyway: below)
     if (e.code === 'Space' && document.activeElement && document.activeElement.matches('button')) document.activeElement.blur();
     const v = S.views[current];
     // held arrows keep stepping; held note keys don't retrigger

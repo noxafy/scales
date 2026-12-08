@@ -196,7 +196,6 @@ S.parts.beats = (() => {
       st.snap = !st.snap;
       snapBtn.classList.toggle('on', st.snap);
       snapBtn.setAttribute('aria-pressed', st.snap);
-      if (e.detail) snapBtn.blur();   // clicked: from the keyboard the focus stays to go on from
       // turned on near a dip: go there at once
       const m = st.snap && st.act && nearDip(st.act.c);
       if (m && (st.act.str !== m.str || Math.abs(st.act.c - m.c) > 0.001)) moveAct(m.c, m.str);
