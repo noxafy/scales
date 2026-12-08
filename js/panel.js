@@ -1002,7 +1002,7 @@
         if (!mute) rows += stepHTML(au, i);
       });
       opened.forEach((id) => { if (!live.has(id)) opened.delete(id); });
-      return `${head}<div class="shead"><span></span><span>12-TET</span><span>ratio</span><span>¢</span><span></span></div>${rows}`;
+      return `${head}<div class="shead"><span></span><span>12-TET</span><span>note</span><span>¢</span><span></span></div>${rows}`;
     };
     // the step from sounding note i up to the next one that sounds (the last: up to the first, an octave higher)
     const stepTo = (au, i) => ({ next: au[i + 1] ?? au[0], wrap: i === au.length - 1 });
