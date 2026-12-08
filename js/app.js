@@ -533,13 +533,39 @@
     });
     pop.addEventListener('pointermove', (e) => { const o = e.target.closest('.sel-opt'); if (o) popCur(o); });
   };
+  const ourList = () => mouse.matches || S.scaleKeys.any() || enter.any();
   document.addEventListener('mousedown', (e) => {
     const sel = e.target.closest('select');
-    if (!sel || sel.disabled || !(mouse.matches || S.scaleKeys.any() || enter.any())) return;
+    if (!sel || sel.disabled || !ourList()) return;
     e.preventDefault();
     if (popSel === sel) closePop(); else openPop(sel);
   }, true);
-  document.addEventListener('pointerdown', (e) => { if (pop && !e.target.closest('select')) closePop(); });
+  // a pill's own edge and padding (.g-field: the settings' fields, whose controls have no edge of their own) is a press on
+  // the control nearest it, as a dropdown's or a field's edge is elsewhere: a dropdown opens, a field takes the cursor
+  // (the user, 2026-12-08: the label only focused its first dropdown, and Hz's pill did nothing)
+  // the pointer there takes that control's shape (the hand for a dropdown, the text cursor for a field), decided by the same rule
+  const pillCtl = (f, x) => {
+    const gap = (c) => { const r = c.getBoundingClientRect(); return Math.max(r.left - x, x - r.right, 0); };
+    return [...f.querySelectorAll('select, input')].filter((c) => !c.disabled && c.offsetParent).sort((a, b) => gap(a) - gap(b))[0];
+  };
+  document.addEventListener('pointermove', (e) => {
+    const f = e.target.closest?.('.g-field');
+    if (!f || e.target.closest('select, input')) return;
+    const c = pillCtl(f, e.clientX);
+    e.target.style.cursor = c && c.matches('input') ? 'text' : c ? 'pointer' : '';
+  });
+  document.addEventListener('mousedown', (e) => {
+    const f = e.button === 0 && e.target.closest?.('.g-field');
+    if (!f || e.target.closest('select, input')) return;
+    const c = pillCtl(f, e.clientX);
+    if (!c) return;
+    e.preventDefault();   // and the label's own click, which would focus its first dropdown
+    f.addEventListener('click', (k) => { if (!k.target.closest('select, input')) k.preventDefault(); }, { once: true });
+    if (c.matches('input')) { c.focus(); return; }
+    if (ourList()) { if (popSel === c) closePop(); else openPop(c); }
+    else { c.focus(); try { c.showPicker(); } catch (err) {} }   // touch: the phone's picker
+  }, true);
+  document.addEventListener('pointerdown', (e) => { if (pop && !e.target.closest('select, .g-field')) closePop(); });
   // it stands where its dropdown stood: anything moving that away shuts it
   window.addEventListener('scroll', (e) => { if (pop && !pop.contains(e.target)) closePop(); }, true);
   window.addEventListener('resize', closePop);

@@ -179,6 +179,7 @@ kbd {
   background: var(--panel); border: 1px solid var(--line); border-radius: 999px;
   color: var(--ink-3); font-size: var(--fs-m); font-weight: 600;
 }
+.g-field { cursor: pointer; }   /* its edge and padding press its nearest control (app.js): the hand, the text cursor beside Hz */
 .g-field select, .g-field input[type=number] {
   border: 0; background-color: transparent; padding: 4px 4px; font-size: var(--fs-m); font-weight: 400; color: var(--ink); max-width: 180px; outline: none;
 }
