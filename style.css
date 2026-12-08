@@ -304,7 +304,7 @@ select {
 @media (hover: hover) {
   :is(.tabs a, .sub-tabs a, .seg button, .nudge, .chip:not([class*=" p"]), .smute, .btn, .icon-btn, .pan, .run-dir,
       .kb-key, .srow, .sstep, .field select, .text-in, .sadd-in, .menu-ver):not(.on, .held, .hot, .sel, .live, .none, .mute, :disabled, :focus-visible):hover { color: var(--ink); }
-  :is(.nudge, .chip, .smute, .btn, .icon-btn, .pan, .field select, .g-field, .text-in, .sadd-in):not(.on, .held, .hot, .live, :disabled, :focus-visible):hover { border-color: var(--ink-3); }
+  :is(.nudge, .chip, .smute, .btn, .icon-btn, .pan, .field select, .g-field, .text-in, .sadd-in):not(.on, :focus-within, .held, .hot, .live, :disabled, :focus-visible):hover { border-color: var(--ink-3); }
   :is(.field select, .g-field:hover select):hover { --chev: var(--ink); }
   :is(.chip[class*=" p"], .pnum, .pbtn, .axis-pick:not(.off) select, button.axis-pick, .kb-key):not(.on, .held, .hot, .sel, .none, :disabled, :focus-visible):hover { border-color: var(--c); }
   /* a prime's colour also tints its face, as a Lattice node's (the user's idea, 2026-11-20); the black keys stay black */
@@ -558,7 +558,6 @@ main { max-width: 1320px; margin: 0 auto; padding: var(--bar-top) var(--sp) var(
   background-color: var(--panel); border: 1px solid var(--line); border-radius: 999px;
   height: 36px; padding: 7px 12px; color: var(--ink); font-size: var(--fs-m); outline: none;   /* 36: the controls' height (padding and a line alone made 36.3) */
 }
-.field select:focus, .text-in:focus { border-color: var(--accent); }
 .field select { font-weight: 400; padding-right: 30px; }   /* dropdown text, as Tone and the anchor note (.field itself is a 600 label); room for the chevron, after the padding above */
 input.bad { border-color: var(--bad) !important; }
 .nudge {
@@ -620,11 +619,10 @@ input[type="search"].text-in::-webkit-search-cancel-button { display: none; }
 .scale-list > .kb { grid-column: 1 / -1; margin: 2px 0 var(--sp-s); }
 /* a note typed straight into the scale: a slot after the last row, dashed, a "+" in its middle until focused */
 .scale-list > .sadd { grid-column: 1 / -1; display: flex; margin: var(--sp-s) 0 0; }
-.sadd .sadd-in {
+.sadd-in {   /* one class deep, so Focus (at the end) outranks its edge */
   flex: 1 1 auto; width: auto; min-width: 0; height: 36px; padding: 0 8px 0 11px; border-radius: 10px;
   background: transparent; border: 1px dashed var(--dash); font-size: var(--fs-m);   /* the dashed chips' edge (+, + more, Show library) */
 }
-.sadd .sadd-in:focus { border-style: solid; }
 .sadd { position: relative; }
 .sadd .sadd-in:not(:focus, :disabled) { cursor: pointer; }
 .sadd:has(.sadd-in:disabled) { opacity: var(--disabled-w); }   /* a full scale: Disabled, the drawn plus with it */
@@ -1447,7 +1445,6 @@ html { -webkit-tap-highlight-color: transparent; }
 .drag-n:not(:focus) { cursor: ns-resize; touch-action: none; }   /* a count dragged to change (S.numDrag) */
 .drag-n { -moz-appearance: textfield; }   /* no spin arrows: dragging does their work, in every count alike */
 .drag-n::-webkit-inner-spin-button, .drag-n::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-.sp-run .run-n:focus { outline: none; box-shadow: inset 0 0 0 1.5px var(--accent); }
 .sp-run .run-n.bad { color: var(--bad); box-shadow: inset 0 0 0 1.5px var(--bad); }
 .chip.tok.sp-run > .run-x { padding: 0 5px; }   /* a button, so a phone's touch lands on it (not moved to the count or arrow beside it); grabs and chooses as its interval does */
 .chip.tok.sp-run > .run-dir { height: 20px; background: var(--panel); color: var(--ink); width: 20px; padding: 0; display: inline-grid; place-items: center; }
@@ -1496,3 +1493,11 @@ html { -webkit-tap-highlight-color: transparent; }
 }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
 @media (max-width: 960px) { .toast { bottom: 96px; } }
+
+/* FOCUS: a field that takes typing or a choice, focused, has an accent edge (the user, 2026-12-08: the list's add field
+   stayed grey, Hz showed nothing). Keyed on the element, not a class, and last, so a field's own edge can't reset it;
+   a field in a pill (.g-field: Hz, the settings' dropdowns) lights the pill, one without an edge (a Spiral run's count)
+   takes an accent ring. A wrong value's red edge (input.bad) still wins */
+:is(input, select):focus, .g-field:has(:focus) { border-color: var(--accent); }
+.sadd .sadd-in:focus { border-style: solid; }   /* the dashed slot becomes a field */
+.sp-run .run-n:focus { outline: none; box-shadow: inset 0 0 0 1.5px var(--accent); }
