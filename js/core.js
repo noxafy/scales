@@ -1146,6 +1146,50 @@
   // (S.sel.iv; the user, 2026-11-22): what sounds is two tones, so the headline is its size, unfolded, and the line below
   // its cents, its octaves and the note + adds (0 oct + 3/2); no Hz or note name, since neither tone that sounds
   // has them. The headline plays the selection (S.playSel)
+  // SPOKEN: what a screen reader says for a note or a step (aria-label, the readout's live line; the user, 2026-12-08:
+  // 3^2/2^3 was read "three caret 2 slash 2 caret 3"): a ratio short enough to say (6 digits a side) as "9 over 8", else
+  // its powers ("3 to the 29, over 2 to the 45"); k\N as "2 steps of 12"; cents as "702.0 cents" (¢ is read "cent")
+  const sayExp = (e, powers = false) => {
+    const nd = !powers && S.qND(e, S.WIDE_DIGITS);
+    if (nd) return `${nd[0]} over ${nd[1]}`;   // 1 over 1, 2 over 1: as a ratio is said
+    const side = (sg) => Object.keys(e).map(Number).sort((a, b) => a - b).filter((p) => Math.sign(e[p]) === sg)
+      .map((p) => (Math.abs(e[p]) > 1 ? `${p} to the ${Math.abs(e[p])}` : `${p}`)).join(' times ');
+    const n = side(1) || '1', d = side(-1);
+    return d ? `${n}, over ${d}` : n;
+  };
+  const sayC = (c) => `${S.fmtC(c).replace('−', 'minus ')} cents`;
+  const sayEdo = ([k, N]) => `${Math.abs(k)} ${Math.abs(k) === 1 ? 'step' : 'steps'} of ${N}`;
+  S.sayCents = sayC;
+  S.spoken = (str) => {
+    const r = str && S.ratio(str);
+    if (!r) return String(str || '');
+    if (r.mix) return `${S.spoken(r.rpart.str)} ${r.down ? 'minus' : 'plus'} ${r.tshown.edo ? sayEdo(r.tshown.edo) : sayC(r.tshown.cents)}`;
+    if (r.temp) return r.edo ? sayEdo(r.edo) : sayC(r.cents);
+    return sayExp(r.str === '2/1' ? { 2: 1 } : r.e);
+  };
+  // a text as written for people (a copy line: 9/8, 3^2/2^3, 203.91000173¢, 7\12), said as it is written
+  S.spokenText = (t) => {
+    t = String(t).trim();
+    if (t.endsWith('¢')) return `${t.slice(0, -1).replace('−', 'minus ').replace(/^-/, 'minus ')} cents`;
+    const kn = /^(-?\d+)\\(\d+)$/.exec(t);
+    if (kn) return sayEdo([+kn[1], +kn[2]]);
+    const e = S.qParse(t, Infinity);
+    return e ? sayExp(e, /[\^*]/.test(t)) : t;
+  };
+  S.spokenStep = (s) => {
+    if (!s) return '';
+    if (s.m) return `${sayExp(s.r)} ${s.m.c < 0 ? 'minus' : 'plus'} ${s.m.edo ? sayEdo(s.m.edo) : sayC(Math.abs(s.m.c))}`;
+    return s.r ? sayExp(s.r) : s.edo ? sayEdo(s.edo) : sayC(s.c);
+  };
+  // the readout said aloud (ui.js speaks it when the selection changes): the note, its cents, its note name and octave;
+  // an interval its size
+  S.readSpoken = () => {
+    const { note, iv } = S.sel, r = note && S.ratio(note);
+    if (!r) return '';
+    if (iv) return `Interval ${S.spokenStep(iv.s)}, ${sayC(iv.s.c)}`;
+    const n = S.noteOf(S.ratioFreq(r.str, S.noteOct(r.str))), name = `${n.name} ${n.oct}`;
+    return S.isCents(r) ? `${sayC(r.cents)}, ${name}` : `${S.spoken(r.str)}, ${sayC(r.cents)}, ${name}`;
+  };
   const readHTML = () => {
     const { note, iv } = S.sel, r = note && S.ratio(note);
     if (!r) return '<div class="big"><span class="mono hl none">&nbsp;</span></div><div class="sub mono">&nbsp;</div>';
@@ -1156,15 +1200,15 @@
       const txt = S.ivText(iv.s), fc = S.fold(iv.s.c), oct = Math.round((iv.s.c - fc) / 1200), one = fc < S.EXACT;
       const nt = one ? '1/1' : S.isCents(r) ? `${S.fmtC(r.cents)}¢` : S.labelHTML(S.wideLabel(r));
       const parts = `${oct} oct + <span title="${S.exactC(one ? 0 : r.cents)}">${nt}</span>`;
-      return `<div class="big"><span class="mono hl" data-ro title="${S.stepTip(iv.s, txt)}">${S.breakHTML(S.labelHTML(txt))}</span>${S.addBtn(r.str)}</div>
-      <div class="sub mono iv"><b title="${S.exactC(iv.s.c)}">${S.fmtC(iv.s.c)}¢</b> · ${parts}</div>`;
+      return `<div class="big"><span class="sr-only">Interval ${S.spokenStep(iv.s)}</span><span class="mono hl" data-ro aria-hidden="true" title="${S.stepTip(iv.s, txt)}">${S.breakHTML(S.labelHTML(txt))}</span>${S.addBtn(r.str)}</div>
+      <div class="sub mono iv"><span class="sr-only">${sayC(iv.s.c)}, ${oct} ${oct === 1 ? 'octave' : 'octaves'} plus ${one ? '1 over 1' : S.spoken(r.str)}</span><span aria-hidden="true"><b title="${S.exactC(iv.s.c)}">${S.fmtC(iv.s.c)}¢</b> · ${parts}</span></div>`;
     }
     const f = S.ratioFreq(r.str, S.noteOct(r.str)), n = S.noteOf(f);   // the octave a key played it in
     // a pitch in cents is its own headline; the cents open the line below all the same, where a tap on a touch
     // screen shows every digit (.tip-pop; the headline plays)
     const c = `<b title="${S.exactC(r.cents)}">${S.fmtC(r.cents)}¢</b>`, inC = S.isCents(r), nd = S.ndTip(r, S.wideLabel(r));
-    return `<div class="big"><span class="mono hl" data-ro data-rn="${r.str}"${inC ? ` title="${S.exactC(r.cents)}"` : nd ? ` title="${nd}"` : r.tip ? ` title="${r.tip}"` : ''}>${inC ? `${S.fmtC(r.cents)}¢` : S.breakHTML(S.labelHTML(S.wideLabel(r)))}</span>${S.addBtn(r.str)}</div>
-      <div class="sub mono">${c} · <span title="${S.exactHz(f)}">${S.fmtHz(f)} Hz</span> · ${n.name}${n.oct} <span title="${S.exactDev(S.etDev(r.cents))}">${S.fmtDev(n.dev)}</span></div>`;
+    return `<div class="big"><span class="sr-only">${S.isCents(r) ? sayC(r.cents) : S.spoken(r.str)}</span><span class="mono hl" data-ro aria-hidden="true" data-rn="${r.str}"${inC ? ` title="${S.exactC(r.cents)}"` : nd ? ` title="${nd}"` : r.tip ? ` title="${r.tip}"` : ''}>${inC ? `${S.fmtC(r.cents)}¢` : S.breakHTML(S.labelHTML(S.wideLabel(r)))}</span>${S.addBtn(r.str)}</div>
+      <div class="sub mono"><span class="sr-only">${sayC(r.cents)}, ${S.fmtHz(f)} hertz, ${n.name} ${n.oct}${S.fmtDev(n.dev).startsWith('±') ? '' : ' ' + S.fmtDev(n.dev).replace('−', 'minus ').replace('+', 'plus ').replace('¢', ' cents')}</span><span aria-hidden="true">${c} · <span title="${S.exactHz(f)}">${S.fmtHz(f)} Hz</span> · ${n.name}${n.oct} <span title="${S.exactDev(S.etDev(r.cents))}">${S.fmtDev(n.dev)}</span></span></div>`;
   };
   S.readBox = () => `<div class="readout">${readHTML()}</div>`;
   S.showRead = () => { const h = readHTML(); document.querySelectorAll('.readout').forEach((el) => { el.innerHTML = h; }); };

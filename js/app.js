@@ -39,6 +39,7 @@
       el.className = 'view view-' + id;
       views.appendChild(el);
       S.views[id].mount(el);
+      el.insertAdjacentHTML('afterbegin', `<h2 class="sr-only">${S.esc(S.views[id].title)}</h2>`);   // the heading a screen reader lists
       mounted[id] = el;
       const slot = el.querySelector('[data-tone-slot]');
       if (slot) {
@@ -52,7 +53,7 @@
     current = id;
     pin();
     document.body.dataset.view = id;
-    tabs.querySelectorAll('a').forEach((a) => a.classList.toggle('on', a.dataset.id === id));
+    tabs.querySelectorAll('a').forEach((a) => { const on = a.dataset.id === id; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     S.views[id].onShow && S.views[id].onShow();
   }
 
@@ -250,9 +251,10 @@
   // the settings menu: tuning anchor, theme, deleting what this site saved
   const setBtn = document.getElementById('g-settings'), menu = document.getElementById('g-menu');
   const openMenu = (on) => { if (!on) menu.dispatchEvent(new Event('shut')); menu.hidden = !on; setBtn.setAttribute('aria-expanded', on); };
-  S.menuBtn(window, '#g-settings', () => openMenu(menu.hidden));
+  // opened from the keyboard, the focus goes in; Esc brings it back to the gear (S.closeMenu)
+  S.menuBtn(window, '#g-settings', (b, byKey) => { openMenu(menu.hidden); if (!menu.hidden && byKey) menu.querySelector('select, input, button')?.focus(); });
   document.addEventListener('pointerdown', (e) => { if (!menu.hidden && !e.target.closest('.settings')) openMenu(false); });
-  S.closeMenu = () => { if (menu.hidden) return false; openMenu(false); return true; };
+  S.closeMenu = () => { if (menu.hidden) return false; const inside = menu.contains(document.activeElement); openMenu(false); if (inside) setBtn.focus(); return true; };
 
   // theme: follow the system (auto), or force light / dark
   const applyTheme = (t) => {
@@ -291,7 +293,7 @@
   // the scale as a Scala file; greyed out while no note of it sounds
   const scl = document.getElementById('g-scl');
   const sclOn = () => { scl.disabled = !S.audible().length; };
-  scl.addEventListener('click', () => { S.saveScl(); scl.blur(); });
+  scl.addEventListener('click', () => S.saveScl());
   S.on('scale', sclOn); S.on('mute', sclOn); sclOn();
   // the deployed commit under Reset: the deploy stamps it into the CSS and JS addresses (?v=…); none on this computer's server
   const ver = (() => { try { return new URL(document.querySelector('script[src*="?v="]').src).searchParams.get('v'); } catch (e) { return null; } })();
@@ -323,7 +325,12 @@
   const drawerBtn = document.getElementById('g-drawer'), scrim = document.getElementById('g-scrim');
   const openDrawer = (on) => { headH(); document.body.classList.toggle('drawer-open', on); drawerBtn.setAttribute('aria-expanded', on); S.emit('shown'); };
   let drag = null, dragged = false;
-  drawerBtn.addEventListener('click', () => { if (dragged) { dragged = false; return; } openDrawer(!document.body.classList.contains('drawer-open')); });
+  drawerBtn.addEventListener('click', (e) => {
+    if (dragged) { dragged = false; return; }
+    openDrawer(!document.body.classList.contains('drawer-open'));
+    // opened from the keyboard, the focus goes in; Esc brings it back to the tab (S.closeDrawer)
+    if (!e.detail && document.body.classList.contains('drawer-open')) main.querySelector(':scope > .side-col > .panel.side')?.querySelector('button:not(:disabled), [tabindex="0"], input')?.focus();
+  });
   // so does a tap on the pinned bar's background, begun and ended there, off any text (Stop, Add to scale and pressable
   // notes keep theirs; a tap on the readout's cents shows their exact value (panel.js, .tip-pop) and opens nothing)
   const onText = (t, x, y) => {
@@ -404,7 +411,13 @@
   scrim.addEventListener('pointerdown', (e) => { if (!e.button) openDrawer(false); });
   scrim.addEventListener('click', (e) => e.stopPropagation());
   scrim.addEventListener('contextmenu', (e) => e.preventDefault());
-  S.closeDrawer = () => { if (!document.body.classList.contains('drawer-open')) return false; openDrawer(false); return true; };
+  S.closeDrawer = () => {
+    if (!document.body.classList.contains('drawer-open')) return false;
+    const inside = main.querySelector(':scope > .side-col')?.contains(document.activeElement);
+    openDrawer(false);
+    if (inside) drawerBtn.focus();
+    return true;
+  };
 
   const panic = document.getElementById('g-panic'), corner = top.querySelector('.corner');
   // where the side panel is a drawer, Stop moves into the pinned bar's edge strip, at the same width as the drawer comes
@@ -429,11 +442,8 @@
   window.addEventListener('hashchange', () => route(false));
   route(true);
 
-  // a chosen dropdown lets go of focus, so the keys reach the page again
-  document.addEventListener('change', (e) => { if (e.target.matches('select')) e.target.blur(); });
-  // a button clicked with a pointer gives up the focus: kept, the first letter key played turns on the browser's focus
-  // ring around it (the keyboard button's, the user, 2026-12-08); from the keyboard (a click of detail 0) it stays to go on from
-  document.addEventListener('click', (e) => { const b = e.target.closest?.('button'); if (b && e.detail && document.activeElement === b) b.blur(); });
+  // a dropdown chosen by mouse or finger lets go of focus, so the keys reach the page again; one reached by the keyboard keeps it
+  document.addEventListener('change', (e) => { if (e.target.matches('select') && !S.byKeyboard(e.target)) e.target.blur(); });
 
   /* keyboard */
   const isEnter = (code) => code === 'Enter' || code === 'NumpadEnter';
@@ -443,17 +453,18 @@
   const atFocus = new WeakMap();
   document.addEventListener('focusin', (e) => { if (e.target.matches('input')) atFocus.set(e.target, e.target.value); });
   // Space and Enter belong to a control reached by keyboard (Tab); one that a mouse or finger left focused keeps
-  // no claim on them (:focus-visible tells the two apart)
+  // the focus but no claim on them (S.byKeyboard tells the two apart)
   const claimsKey = (code) => {
     const a = document.activeElement;
-    if (!a || !a.matches(':focus-visible')) return false;
+    if (!S.byKeyboard(a)) return false;
     return a.matches('button') ? code === 'Space' || isEnter(code) : a.matches('a') && isEnter(code);
   };
   window.addEventListener('keydown', (e) => {
     // Esc is Stop, wherever the focus is; it also leaves a field or shuts the menu or drawer
     if (e.code === 'Escape') {
+      const popped = !!document.querySelector('.sel-pop:is(.note-pop, .link-pop, .axis-pop)');   // a note's, the link's or an axis's menu: Esc shuts that alone (Stop shuts it)
       S.audio.panic();
-      S.closeMenu() || (matchMedia('(max-width: 960px)').matches && S.closeDrawer());
+      if (!popped) S.closeMenu() || (matchMedia('(max-width: 960px)').matches && S.closeDrawer());
       const f = document.activeElement;
       if (f && f.matches('input')) { e.preventDefault();   /* a search field would empty itself */ if (atFocus.has(f)) f.value = atFocus.get(f); f.classList.remove('bad'); f.blur(); }
       return;
@@ -473,14 +484,13 @@
     // Alt reaches the views only with arrows (Beats: Alt+arrow = 0.1¢)
     if (e.metaKey || e.ctrlKey || (e.altKey && !e.code.startsWith('Arrow')) || typing(e)) return;
     if (claimsKey(e.code)) return;
-    // Space doesn't press again whatever button was clicked last (a clicked one gives up the focus anyway: below)
-    if (e.code === 'Space' && document.activeElement && document.activeElement.matches('button')) document.activeElement.blur();
+    // Space doesn't press again whatever button was clicked last (nor scroll the page): it keeps the focus, not the key
+    if (e.code === 'Space' && document.activeElement && document.activeElement.matches('button')) e.preventDefault();
     const v = S.views[current];
     // held arrows keep stepping; held note keys don't retrigger
     if (e.repeat && !e.code.startsWith('Arrow')) { if (isEnter(e.code) || S.PIANO.includes(e.code)) e.preventDefault(); return; }
-    // Enter is the selection's, not the last clicked button's
+    // Enter is the selection's, not the last clicked button's (which keeps the focus)
     if (isEnter(e.code)) {
-      if (document.activeElement && document.activeElement.matches('button, a')) document.activeElement.blur();
       e.preventDefault();
       enter.down('Enter');
       return;
@@ -488,6 +498,8 @@
     if ((v.onKeyDown && v.onKeyDown(e.code, e)) || (v.scaleKeys && S.scaleKeys.down(e.code))) e.preventDefault();
   });
   window.addEventListener('keyup', (e) => {
+    // a clicked button's Space presses it on the key's lift: not its key (keydown, above)
+    if (e.code === 'Space' && !claimsKey('Space') && document.activeElement && document.activeElement.matches('button')) e.preventDefault();
     const v = S.views[current];
     v.onKeyUp && v.onKeyUp(e.code, e);
     S.scaleKeys.up(e.code);

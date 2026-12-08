@@ -51,7 +51,7 @@ S.parts.scatter = S.numbers.part({
         // a wider ring under each dot takes presses near it (a 5 px dot was hard to hit with a finger); later dots' on top
         for (const o of dots) g += `<circle class="sdot-hit" data-hit="${o.key}" cx="${o.x.toFixed(1)}" cy="${o.y.toFixed(1)}" r="${HIT}"/>`;
         for (const o of dots) g += `<circle class="sdot ${S.primeClass(o.m)}" data-n="${o.key}" data-r="${N.noteOf(o.key)}" cx="${o.x.toFixed(1)}" cy="${o.y.toFixed(1)}" r="${R}"><title>${o.key} · ${N.noteOf(o.key)}</title></circle>`;
-        return `<svg class="scatter-svg" viewBox="0 0 ${W} ${h}" width="${W}" height="${h}">${g}</svg>`;
+        return `<svg class="scatter-svg" aria-hidden="true" viewBox="0 0 ${W} ${h}" width="${W}" height="${h}">${g}</svg>`;
       },
     };
   },

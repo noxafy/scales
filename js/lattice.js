@@ -499,6 +499,7 @@ S.parts.lattice = (() => {
       </div>`)}`;
     S.latticeWire(el);
     svgWrap = el.querySelector('[data-lattice]');
+    S.instrument(svgWrap, 'Lattice');
     clockEl = side.clock;
     planesEl = el.querySelector('[data-planes]');
     setGeom();
@@ -825,6 +826,7 @@ S.parts.lattice = (() => {
       const i = +b.dataset.ax, r = S.ratio(st.ax[i]);
       b.className = `axis-pick ${i ? 'right' : 'up'} ${r.cls}`;
       b.querySelector('.ax-l').innerHTML = S.labelHTML(r.label);
+      b.setAttribute('aria-label', `${i ? 'Right' : 'Up'}: ${S.spoken(st.ax[i])}`);
       if (r.label.length > 10) b.title = r.label; else b.removeAttribute('title');   // cut short: its whole label, as a plane's
     });
     el.querySelector('[data-seg="label"] [data-v="ratio"]').disabled = G.kind === 'cents';
@@ -962,7 +964,7 @@ S.parts.lattice = (() => {
         + `<line class="lat-band-edge" x1="${bw}" x2="${bw}" y1="${ya}" y2="${yb}"/><line class="lat-band-edge" x1="${W - bw}" x2="${W - bw}" y1="${ya}" y2="${yb}"/>`;
     }
     svgWrap.innerHTML = `
-      <svg viewBox="0 0 ${W} ${H}" class="lattice-svg" style="max-width:${W}px">
+      <svg viewBox="0 0 ${W} ${H}" aria-hidden="true" class="lattice-svg" style="max-width:${W}px">
       ${tris}${edges}${hits}<g class="tri-names">${names}</g><g class="nodes">${nodes}</g>${bands}${exps}</svg>`;
     // off the plane through 1/1: the frame takes the colour of the plane's simplest note
     const panel = svgWrap.closest('.panel'), off = st.plane !== G.home, oc = off && S.ratio(G.note(st.plane, 0, 0)).cls;

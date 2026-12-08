@@ -179,6 +179,10 @@ kbd {
   background: var(--panel); border: 1px solid var(--line); border-radius: 999px;
   color: var(--ink-3); font-size: var(--fs-m); font-weight: 600;
 }
+/* for screen readers only: there to be read, not seen (a spoken name, the live line, a view's heading) */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+/* a scale row's note and a step's size: buttons, so the keyboard and screen readers reach them, drawn as the text they were */
+.snote { all: unset; cursor: inherit; }
 .g-field { cursor: pointer; }   /* its edge and padding press its nearest control (app.js): the hand, the text cursor beside Hz */
 .g-field select, .g-field input[type=number] {
   border: 0; background-color: transparent; padding: 4px 4px; font-size: var(--fs-m); font-weight: 400; color: var(--ink); max-width: 180px; outline: none;
@@ -302,16 +306,16 @@ select {
 :is(.clock-dot, .cdot, .sp-dot).pt:not(.sel, .hot, .held) { transition: opacity var(--hover-t), fill var(--hover-t), stroke var(--hover-t); }   /* a ring lights at once */
 @media (hover: hover) {
   :is(.tabs a, .sub-tabs a, .seg button, .nudge, .chip:not([class*=" p"]), .smute, .btn, .icon-btn, .pan, .run-dir,
-      .kb-key, .srow, .sstep, .field select, .text-in, .sadd-in, .menu-ver):not(.on, [aria-expanded="true"], .held, .hot, .sel, .live, .none, .mute, :disabled, :focus-visible, :active):hover { color: var(--ink); }
-  :is(.nudge, .chip, .smute, .btn, .icon-btn, .pan, .field select, .g-field, .text-in, .sadd-in):not(.on, [aria-expanded="true"], :focus-within, :has(select[aria-expanded="true"]), .held, .hot, .live, :disabled, :focus-visible, :active):hover { border-color: var(--ink-3); }
+      .kb-key, .srow, .sstep, .field select, .text-in, .sadd-in, .menu-ver):not(.on, [aria-expanded="true"], .held, .hot, .sel, .live, .none, .mute, :disabled, :focus-visible:not(.ptr-focus), :active):hover { color: var(--ink); }
+  :is(.nudge, .chip, .smute, .btn, .icon-btn, .pan, .field select, .g-field, .text-in, .sadd-in):not(.on, [aria-expanded="true"], :focus-within, :has(select[aria-expanded="true"]), .held, .hot, .live, :disabled, :focus-visible:not(.ptr-focus), :active):hover { border-color: var(--ink-3); }
   :is(.field select, .g-field:hover select):not([aria-expanded="true"]):hover { --chev: var(--ink); }
-  :is(.chip[class*=" p"], .pnum, .pbtn, .axis-pick:not(.off) select, button.axis-pick, .kb-key):not(.on, .held, .hot, .sel, .none, :disabled, :focus-visible, :active, [aria-expanded="true"]):hover { border-color: var(--c); }
+  :is(.chip[class*=" p"], .pnum, .pbtn, .axis-pick:not(.off) select, button.axis-pick, .kb-key):not(.on, .held, .hot, .sel, .none, :disabled, :focus-visible:not(.ptr-focus), :active, [aria-expanded="true"]):hover { border-color: var(--c); }
   /* a prime's colour also tints its face, as a Lattice node's (the user's idea, 2026-11-20); the black keys stay black */
-  :is(.chip[class*=" p"], .pnum, .pbtn, .axis-pick:not(.off) select, button.axis-pick, .kb-key:not(.blk), .nnum):not(.on, .held, .hot, .sel, .none, :disabled, :focus-visible, :active, [aria-expanded="true"]):hover {
+  :is(.chip[class*=" p"], .pnum, .pbtn, .axis-pick:not(.off) select, button.axis-pick, .kb-key:not(.blk), .nnum):not(.on, .held, .hot, .sel, .none, :disabled, :focus-visible:not(.ptr-focus), :active, [aria-expanded="true"]):hover {
     background-color: color-mix(in srgb, var(--c) var(--on-w), var(--panel));
   }
   /* an axis without a prime is a neutral control */
-  .axis-pick.off select:not(:focus-visible):hover { border-color: var(--ink-3); color: var(--ink); --chev: var(--ink); }
+  .axis-pick.off select:not(:focus-visible:not(.ptr-focus)):hover { border-color: var(--ink-3); color: var(--ink); --chev: var(--ink); }
   .axis-pick.off:hover .arr { stroke: var(--ink); }
   :is(.seg button, .run-dir):not(.on, :disabled):hover { box-shadow: inset 0 0 0 1px var(--ink-3); }
   .nnum:not(.sel, .hot, .held):hover { box-shadow: inset 0 0 0 1px var(--c); }
@@ -325,7 +329,7 @@ select {
   .sstep:not(.held, .hot):hover > .sc { background-color: color-mix(in srgb, var(--accent) var(--row-w), var(--panel)); }
   :is(.brow[data-pp], .brow[data-ear]):not(.hot, .held):hover { background-color: color-mix(in srgb, var(--accent) var(--row-w), var(--panel-2)); }
   #g-drawer:hover svg { stroke: var(--ink); }
-  #g-settings:not([aria-expanded="true"], :focus-visible):hover svg { stroke: var(--ink); }   /* with its button's edge */
+  #g-settings:not([aria-expanded="true"], :focus-visible:not(.ptr-focus)):hover svg { stroke: var(--ink); }   /* with its button's edge */
   .readout .big .hl[data-ro]:not(.held, .hot, .none):hover { color: color-mix(in srgb, var(--accent) var(--edge-w), var(--ink)); }   /* a fifth of the way to ink: more contrast on the panel (brighter in dark mode), and held (ink) still a step further */
   /* a faint dot (S.clock's faint, a muted scale dot, or an unlit one of a dim circle) goes partway to lit */
   :is(.clock-dot.faint:not(.sel, .hot, .held), .clock-dot.rim.mute:not(.sel, .hot, .held), .clockwrap.dim .clock-dot:not(.rim, .in, .sel, .hot, .held, .lit)):hover { opacity: var(--faint-hover-w); }
@@ -381,7 +385,7 @@ select {
   /* Danger is one rule (the user, 2026-11-20): × on a chip, the list's Clear and Reset to defaults are quiet at rest,
      and turn red, text and edge, when pointed at; on a chosen (solid) chip too, straight on its fill (a disc of the panel
      behind it left a hole in the fill, as ⋮'s once did in a row). The chip takes its hover as well */
-  :is(.chip.tok:not(.held) .tok-x, .list-head .clear-btn, .btn.danger):not(:disabled, .armed, :focus-visible, :active):hover { color: var(--bad); border-color: var(--bad); }
+  :is(.chip.tok:not(.held) .tok-x, .list-head .clear-btn, .btn.danger):not(:disabled, .armed, :focus-visible:not(.ptr-focus), :active):hover { color: var(--bad); border-color: var(--bad); }
   .ipin:not(.on):hover .pin-line { stroke: var(--ink); }
   .clock-et:not(.held):hover { stroke: var(--ink-3); }
   .clock-et:not(.held):hover + .clock-label { fill: var(--ink); }
@@ -813,7 +817,7 @@ button.axis-pick {
   background-position: calc(100% - 15px) 52%, calc(100% - 10px) 52%; background-size: 5px 5px; background-repeat: no-repeat;
 }
 button.axis-pick .ax-l { max-width: 10ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* one line; its whole label is its tooltip */
-button.axis-pick:focus-visible { border-color: var(--accent); }
+button.axis-pick:focus-visible:not(.ptr-focus) { border-color: var(--accent); }
 .sel-pop.axis-pop { position: absolute; width: min(460px, calc(100vw - 16px)); padding: 10px; z-index: 24; }   /* in the page (it moves with it), behind the pinned readout and the drawer */
 /* many planes: the chips wrap onto more lines instead of scrolling out of sight */
 .seg.planes { flex-wrap: wrap; overflow: visible; border-radius: 18px; }
@@ -898,7 +902,7 @@ button.axis-pick:focus-visible { border-color: var(--accent); }
 /* phones: 6 px gaps leave a six-digit ratio (999999/) 8 px too few at 375 px; on 320 px phones the 272 px drawer
    lacks 45 px even with 3 px gaps, so the deviation goes (the selected note's readout still shows it) */
 @media (max-width: 399px) { .scale-list { --sgap: 3px; } }
-@media (max-width: 359px) { .srow > .et > .dev { display: none; } }
+@media (max-width: 359px) { .srow > .et .dev { display: none; } }
 /* tight (S.scaleList's fit): too narrow for its ratios on one line (13-digit primes on a phone: that number once set the
    ratio column's least width, and the cents, vs 12 and × stood past the panel's edge). The ratio, breaking at its · and
    / first, breaks inside a number only for what then still lacks */
@@ -946,7 +950,7 @@ button.axis-pick:focus-visible { border-color: var(--accent); }
 .srow.mute { --ring-w: 1px; --ring-c: var(--line); }
 .srow.mute > .sc { margin-bottom: 4px; background: transparent; }
 .srow.mute > .sc:first-child { border-left-color: color-mix(in srgb, var(--c) var(--faint-w), var(--panel)); }
-.srow.mute > .sc > :is(b, .mono) { color: var(--ink-3); }
+.srow.mute > .sc > :is(b, .mono), .srow.mute > .et > .snote > b { color: var(--ink-3); }
 /* the selected note (its rim dot's blue ring): an accent ring inside the row, the coloured left edge kept */
 /* a selected step (its interval in the readout) the same */
 .srow.sel, .srow.mute.sel, .sstep.sel { --ring-w: 1.5px; --ring-c: var(--accent); }
@@ -961,7 +965,7 @@ button.axis-pick:focus-visible { border-color: var(--accent); }
 .sstep > .sc:first-child { justify-items: end; }   /* the arrow, beside the ratio */
 /* 12-TET: the note's name and, right-aligned, its deviation, in one column (the user, 2026-11-24: the ratio gets the width
    of a second one); kept apart from the ratio, since side by side −13.69¢ 5/4 read as one expression */
-.srow > .et { grid-template-columns: auto auto; justify-content: space-between; column-gap: 8px; }
+.srow > .et > .snote { display: grid; grid-template-columns: auto auto; justify-content: space-between; column-gap: 8px; }   /* the note's button (S.scaleList): its name and deviation as the cell laid them out */
 :is(.srow > .et, .shead > span:nth-child(2)) { padding-right: 8px; }
 .sstep.held { color: var(--ink); }
 .sstep.held > .sc { background: color-mix(in srgb, var(--accent) var(--on-w), var(--panel)); }
@@ -996,7 +1000,8 @@ button.axis-pick:focus-visible { border-color: var(--accent); }
 :is(.hl-less, .lless) svg { width: 0.5em; height: 0.34em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: 0.12em; }
 @media (hover: hover) { :is(.hl-more, .hl-less, .lmore, .lless):hover { color: var(--ink); } }
 /* focus reached by keyboard: one look, an accent ring (fields: their accent edge) */
-:is(button, a, [tabindex]):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:is(button, a, [tabindex]):focus-visible:not(.ptr-focus) { outline: 2px solid var(--accent); outline-offset: 2px; }   /* reached by the keyboard: one a pointer pressed keeps the focus but no ring (ui.js, ptr-focus) */
+.ptr-focus { outline: none; }   /* nor the browser's own */
 .readout .big .hl[data-ro] { cursor: pointer; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .readout .big .hl[data-ro]:is(.held, .hot) { color: var(--ink); }   /* pressed, or its note sounding from anywhere (clock.js hotSel) */
 .readout .big .hl.none { color: var(--ink-3); }

@@ -37,6 +37,7 @@ S.parts.diamond = (() => {
       <div class="chips dids" data-ids></div>
       <div class="panel diamond-panel"><div data-fig></div></div>`;
     figEl = el.querySelector('[data-fig]');
+    S.instrument(figEl, 'Tonality diamond');
     new ResizeObserver(() => { const w = figEl.querySelector('svg')?.getBoundingClientRect().width; if (w && Math.abs(w - fitW) > 0.5) fit(); }).observe(figEl);
     clockEl = side.clock;
 
@@ -184,7 +185,7 @@ S.parts.diamond = (() => {
       heads += `<g class="dhead ${S.primeClass(v)}" data-side="o" data-v="${v}"><title>${v}/1 … ${v}/${os[n - 1]}</title><rect x="${x1 - 15}" y="${y1 - 15}" width="30" height="30" rx="15"/><text x="${x1}" y="${y1}" dy="${S.DY_SANS}">${v}</text></g>`;
       heads += `<g class="dhead ${S.primeClass(v)}" data-side="u" data-v="${v}"><title>1/${v} … ${os[n - 1]}/${v}</title><rect x="${x2 - 15}" y="${y2 - 15}" width="30" height="30" rx="15"/><text x="${x2}" y="${y2}" dy="${S.DY_SANS}">${v}</text></g>`;
     });
-    figEl.innerHTML = `<svg class="diamond-svg" viewBox="0 0 ${W} ${H}" data-w="${W}" data-h="${H}">${cells}${heads}</svg>`;
+    figEl.innerHTML = `<svg class="diamond-svg" aria-hidden="true" viewBox="0 0 ${W} ${H}" data-w="${W}" data-h="${H}">${cells}${heads}</svg>`;
     raiseSel();
     fit();
   }

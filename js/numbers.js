@@ -135,6 +135,7 @@ S.numbers = (() => {
       el.innerHTML = `${tools.html(st)}
         <div class="panel num-panel"><div class="num-fig" data-fig></div><div class="num-more"><button class="btn quiet" data-act="more">More</button></div></div>`;
       figEl = el.querySelector('[data-fig]');
+      if (id !== 'table') S.instrument(figEl, id === 'hasse' ? 'Hasse diagram' : title);   // the Table is buttons of its own
       tools.wire(el, st, (p, same) => { if (p && k.reach) k.reach(p); save(); if (!same) renderTools(); draw(); }, () => figEl);
       el.querySelector('[data-act="more"]').addEventListener('click', () => { k.want = k.up(k.want); draw(); });
       S.holdOn(figEl, '[data-n], [data-hit]', (d) => {

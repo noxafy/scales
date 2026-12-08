@@ -34,7 +34,7 @@ S.subTab = ({ id, title, subs, head = '', onMount, onPick }) => {
     S.side(el.querySelector('.split'), clockBox);
     boxes = { hosts: el.querySelector('[data-hosts]'), clocks: clockBox };
     // a menu of links: the hash names the sub-view, so links, reloads and Back keep it
-    markSub = (k) => el.querySelectorAll('.sub-tabs a').forEach((a) => a.classList.toggle('on', a.dataset.v === k));
+    markSub = (k) => el.querySelectorAll('.sub-tabs a').forEach((a) => { const on = a.dataset.v === k; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
     if (onMount) onMount(el);
   }
 

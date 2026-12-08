@@ -13,8 +13,8 @@
   let clickTail = null;
   S.click = (fn) => {
     if (clickTail) S.audio.immediately(clickTail);
-    const stop = S.audio.press(fn);
-    clickTail = typeof stop === 'function' ? stop : null;
+    const stop = S.audio.press(fn);   // a stop function, or a voice with its own stop (S.audio.tone): a tone a bar's key played rang on (the user, 2026-12-08)
+    clickTail = typeof stop === 'function' ? stop : stop && typeof stop.stop === 'function' ? () => stop.stop() : null;
     if (clickTail) clickTail();
   };
   S.rimStep = (str, d) => {
@@ -77,15 +77,19 @@
   // everywhere: on a mouse's press, on a touch's lift (a swipe from it scrolls), on Enter and Space (the user,
   // 2026-12-08; the dropdowns already opened on the press). Listened in the capture phase on root (the window, where
   // something on the way stops the press: core.js for ⋮); open(button, byKey)
-  S.menuBtn = (root, sel, open) => {
-    const at = (e) => { const b = e.target.closest?.(sel); return b && !b.disabled ? b : null; };
-    root.addEventListener('pointerdown', (e) => { const b = at(e); if (b && S.runPress(e)) open(b, false); }, true);
-    root.addEventListener('click', (e) => { const b = at(e); if (b && S.runClick(e)) open(b, e.detail === 0); }, true);
+  // One rule for both (the user, 2026-12-08): a mouse acts on the press, and its own click is then skipped; every other
+  // click acts, whatever its detail (a touch's lift, Enter and Space, a screen reader's press, which may come as either).
+  // sel null: root itself is the button
+  S.pressBtn = (root, sel, act) => {
+    let acted = null;
+    const at = (e) => { const b = sel ? e.target.closest?.(sel) : root.contains(e.target) && root; return b && !b.disabled ? b : null; };
+    window.addEventListener('pointerdown', () => { acted = null; }, true);
+    window.addEventListener('keydown', () => { acted = null; }, true);
+    root.addEventListener('pointerdown', (e) => { const b = at(e); if (b && S.runPress(e)) { acted = b; act(b, false); } }, true);
+    root.addEventListener('click', (e) => { const b = at(e); if (!b) return; if (acted === b) { acted = null; return; } acted = null; act(b, e.detail === 0); }, true);
   };
-  S.seqBtn = (btn, play) => {
-    btn.addEventListener('pointerdown', (e) => { if (S.runPress(e)) play(); });
-    btn.addEventListener('click', (e) => { if (S.runClick(e)) play(); });
-  };
+  S.menuBtn = S.pressBtn;
+  S.seqBtn = (btn, play) => S.pressBtn(btn, null, play);
   S.SCALE_BTN = '<button class="btn quiet" data-play-scale><span class="ico seq"></span>Scale</button>';
   // notes lit wherever they show while they sound; returns what puts them out
   S.lightNotes = (strs) => { strs = strs.filter(Boolean); S.markScale(strs, true); return () => S.markScale(strs, false); };
@@ -269,7 +273,7 @@
     const pop = document.createElement('div');
     pop.className = 'sel-pop note-pop';
     pop.setAttribute('role', 'menu');
-    pop.innerHTML = items.map((it, i) => (it ? `<button class="sel-opt${it.cls ? ' ' + it.cls : ''}" role="menuitem" data-i="${i}"><span>${S.esc(it.label)}</span>${it.value ? `<span class="mi-v">${S.labelHTML(it.value)}</span>` : ''}</button>` : '<div class="mi-sep" role="separator"></div>')).join('');
+    pop.innerHTML = items.map((it, i) => (it ? `<button class="sel-opt${it.cls ? ' ' + it.cls : ''}" role="menuitem" data-i="${i}"${it.say ? ` aria-label="${S.esc(it.say)}"` : ''}><span>${S.esc(it.label)}</span>${it.value ? `<span class="mi-v">${S.labelHTML(it.value)}</span>` : ''}</button>` : '<div class="mi-sep" role="separator"></div>')).join('');
     document.body.append(pop);
     const box = btn.getBoundingClientRect(), edge = 8, w = pop.offsetWidth, h = pop.offsetHeight;
     pop.style.left = `${S.clamp(box.right - w, edge, Math.max(edge, innerWidth - w - edge))}px`;
@@ -333,7 +337,7 @@
     const box = b.getBoundingClientRect(), edge = 8, h = linkPop.offsetHeight;
     linkPop.style.left = `${S.clamp(box.left, edge, Math.max(edge, innerWidth - linkPop.offsetWidth - edge))}px`;
     linkPop.style.top = `${box.bottom + 4 + h <= innerHeight - edge || box.top - 4 - h < edge ? box.bottom + 4 : box.top - 4 - h}px`;   // above when there's no room below
-    if (b.matches(':focus-visible')) linkPop.querySelector('.sel-opt:not(:disabled)')?.focus({ preventScroll: true });   // opened from the keyboard
+    if (S.byKeyboard(b)) linkPop.querySelector('.sel-opt:not(:disabled)')?.focus({ preventScroll: true });   // opened from the keyboard
     linkPop.addEventListener('pointerdown', (e) => e.stopPropagation());
     linkPop.addEventListener('click', (e) => {
       const o = e.target.closest('[data-way]');
@@ -361,8 +365,7 @@
   window.addEventListener('resize', closeLinkPop);
   S.on('panic', closeLinkPop);
   // as every run's button (S.seqBtn): a mouse's press, a touch's lift, Enter on the focused button
-  document.addEventListener('pointerdown', (e) => { if (S.runPress(e) && e.target.closest('[data-play-scale]')) S.playScale(); });
-  document.addEventListener('click', (e) => { if (S.runClick(e) && e.target.closest('[data-play-scale]')) S.playScale(); });
+  S.pressBtn(document, '[data-play-scale]', () => S.playScale());
   // Chord: the whole scale at once (every tab with a scale list, next to Scale), while held; it follows mutes and scale edits
   S.CHORD_BTN = '<button class="btn quiet" data-chord><span class="ico chord"></span>Chord</button>';
   // the readout's tile, above the side panel, standing while the list scrolls (pinned to the window's bottom on narrow
@@ -771,7 +774,7 @@
       S.openMenu(btn, [
         { label: 'Edit', act: (byKey) => edit(str, byKey) },
         null,
-        ...S.noteCopies(str).map((t) => ({ label: 'Copy', value: t, act: () => S.copyText(t) })),
+        ...S.noteCopies(str).map((t) => ({ label: 'Copy', value: t, say: `Copy ${S.spokenText(t)}`, act: () => S.copyText(t) })),
         null,
         { label: 'Remove', cls: 'danger', act: () => S.removeFromScale(str) },
       ], byKey);
@@ -906,6 +909,7 @@
     // <wbr> breaks nothing). live: the labels this render wrote; an opened one that is gone (its note removed) is shut.
     // fixed: the cuts the browser corrected (verify), by label, for this column width and font
     let live = new Set(), fixed = new Map(), fixedFor = '';
+    let tabAt = null, focusAt = null;   // the list's one Tab stop (S.patch keeps the focused button), and the note or step last focused
     const labelHTML = (t, id) => {
       const n = fixed.has(t) ? fixed.get(t) : cutAt(t);
       if (n < 0) return S.breakHTML(S.labelHTML(t));
@@ -977,7 +981,9 @@
     };
     const html = () => {
       anyLong = false; live = new Set();
-      const ns = S.scale, au = S.audible(), at = new Map(au.map((s, i) => [s, i])), sel = rimSel();   // indexOf per row: 10⁸ steps at 10 000 notes
+      const ns = S.scale, au = S.audible(), at = new Map(au.map((s, i) => [s, i])), sel = rimSel();
+      // the list's one Tab stop: the note or step last reached, else the first note
+      tabAt = focusAt && (ns.includes(focusAt) || (focusAt.startsWith('step:') && at.has(focusAt.slice(5)))) ? focusAt : ns[0];   // indexOf per row: 10⁸ steps at 10 000 notes
       // empty: the head stays, its Clear greyed out
       const head = `<div class="list-head"><h3>Scale</h3><span class="list-btns">${S.KEYBOARD_BTN()}<button class="icon-btn undo-btn" data-undo title="Undo" aria-label="Undo"${S.canUndoScale() ? '' : ' disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button><button class="icon-btn undo-btn redo-btn" data-redo title="Redo" aria-label="Redo"${S.canRedoScale() ? '' : ' disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg></button><button class="btn quiet clear-btn" data-clear${ns.length ? '' : ' disabled'}>Clear</button></span></div>`;
       if (!ns.length) { opened.clear(); return head; }
@@ -986,12 +992,12 @@
         const r = S.ratio(str), sp = S.spell(str), i = at.has(str) ? at.get(str) : -1, mute = i < 0;
         // each cell in a .sc, which paints its part of the row: the row has no box of its own (style.css, .srow)
         rows += `<div class="srow ${r.cls}${mute ? ' mute' : ''}${str === sel ? ' sel' : ''}" data-r="${str}">
-          <span class="sc"><button class="smute" data-mute="${str}" aria-pressed="${mute}" aria-label="mute ${str}" title="Mute">M</button></span>
-          <span class="sc et"><b>${S.labelHTML(sp.name)}</b><span class="mono num dev ${Math.abs(sp.dev) > 10 ? 'far' : ''}" title="${S.exactDev(sp.dev)}">${S.fmtDev(sp.dev)}</span></span>
+          <span class="sc"><button class="smute" tabindex="-1" data-mute="${str}" aria-pressed="${mute}" aria-label="Mute ${S.spoken(str)}" title="Mute">M</button></span>
+          <span class="sc et"><button class="snote" data-note tabindex="${str === tabAt ? 0 : -1}" aria-label="${S.spoken(str)}, ${S.sayCents(r.cents)}, ${S.esc(sp.name)}${S.fmtDev(sp.dev).startsWith('±') ? '' : S.fmtDev(sp.dev).replace('−', ' minus ').replace('+', ' plus ')}"><b>${S.labelHTML(sp.name)}</b><span class="mono num dev ${Math.abs(sp.dev) > 10 ? 'far' : ''}" title="${S.exactDev(sp.dev)}">${S.fmtDev(sp.dev)}</span></button></span>
           <span class="sc">${str === editing ? `<input type="search" class="text-in srow-edit" value="${S.esc(S.noteText(str))}" enterkeyhint="done" spellcheck="false" autocomplete="off" aria-label="Change ${str}: p/q, cents or k\\N, Enter to change, Esc to keep">`
-            : `<span class="mono"${S.ndTip(r) ? ` title="${S.ndTip(r)}"` : ''}>${labelHTML(r.label, str)}</span>`}</span>
-          <span class="sc"><span class="mono num" title="${S.exactC(r.cents)}">${S.fmtC(r.cents)}</span></span>
-          <span class="sc"><button class="srm" data-more="${str}" aria-label="${str}: edit, copy, remove" title="Edit, copy, remove" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 4 16" aria-hidden="true"><circle cx="2" cy="2" r="1.5"/><circle cx="2" cy="8" r="1.5"/><circle cx="2" cy="14" r="1.5"/></svg></button></span>
+            : ((h) => `<span class="mono"${h.includes('class="l') ? '' : ' aria-hidden="true"'}${S.ndTip(r) ? ` title="${S.ndTip(r)}"` : ''}>${h}</span>`)(labelHTML(r.label, str))}</span>
+          <span class="sc" aria-hidden="true"><span class="mono num" title="${S.exactC(r.cents)}">${S.fmtC(r.cents)}</span></span>
+          <span class="sc"><button class="srm" tabindex="-1" data-more="${str}" aria-label="${S.spoken(str)}: edit, copy, remove" title="Edit, copy, remove" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 4 16" aria-hidden="true"><circle cx="2" cy="2" r="1.5"/><circle cx="2" cy="8" r="1.5"/><circle cx="2" cy="14" r="1.5"/></svg></button></span>
         </div>`;
         if (!mute) rows += stepHTML(au, i);
       });
@@ -1004,8 +1010,9 @@
       const str = au[i], { next, wrap } = stepTo(au, i);
       const a = S.ratio(str), b = S.ratio(next), step = S.stepLabel(a, b, wrap);
       const c = au.length > 1 ? (wrap ? 1200 : 0) + b.cents - a.cents : 1200;
+      const say = `Step ${S.spokenStep(S.parseStep(S.stepText(a, b, wrap)))}, ${S.sayCents(c)}`;
       return `<div class="sstep" data-a="${str}" data-b="${next}"${wrap ? ' data-wrap="1"' : ''}>
-          <span class="sc"><span>↕</span></span><span class="sc"><span class="mono">${step ? labelHTML(step, stepId(str, next, wrap)) : ''}</span></span><span class="sc"><span class="mono num" title="${S.exactC(c)}${step || a.temp || b.temp || au.length < 2 ? '' : ' · ' + S.caretText(S.stepText(a, b, wrap))}">${S.fmtC(c)}</span></span><span class="sc"></span></div>`;   // a difference: to the app's precision, as a deviation
+          <span class="sc"><button class="snote" data-note tabindex="${'step:' + str === tabAt ? 0 : -1}" aria-label="${say}">↕</button></span><span class="sc">${((h) => `<span class="mono"${h.includes('class="l') ? '' : ' aria-hidden="true"'}>${h}</span>`)(step ? labelHTML(step, stepId(str, next, wrap)) : '')}</span><span class="sc" aria-hidden="true"><span class="mono num" title="${S.exactC(c)}${step || a.temp || b.temp || au.length < 2 ? '' : ' · ' + S.caretText(S.stepText(a, b, wrap))}">${S.fmtC(c)}</span></span><span class="sc"></span></div>`;   // a difference: to the app's precision, as a deviation
     };
     // a mute changes a row's look and the steps beside it, nothing else: those are changed in place (the whole list made
     // anew took 140 ms in a 1000-note scale, with every view's redraw on 'scale')
@@ -1029,7 +1036,44 @@
       fit();
       markStep();
     };
-    S.menuBtn(window, '.srm[data-more]', (b, byKey) => { if (el.contains(b)) menu(b, byKey); });   // on the window: core.js keeps ⋮'s press from the row
+    S.menuBtn(window, '.srm[data-more]', (b, byKey) => { if (el.contains(b)) menu(b, byKey); });
+    // The list, one Tab stop (the user, 2026-12-08: a Tab through every M, note and ⋮ is slow by ear): ↑ ↓ go through its
+    // notes and steps, each picked or selected and sounding as an arrow's step does, its name said by its focus; ← → reach
+    // the row's M and ⋮; Home and End its ends; Shift+F10 or the menu key opens ⋮. A press on one plays it (S.holdOn)
+    el.addEventListener('focusin', (e) => {
+      const n = e.target.closest && e.target.closest('[data-note]');
+      if (!n) return;
+      const t = n.closest('.srow, .sstep');
+      focusAt = t.classList.contains('srow') ? t.dataset.r : 'step:' + t.dataset.a;
+      el.querySelectorAll('[data-note][tabindex="0"]').forEach((b) => { if (b !== n) b.tabIndex = -1; });
+      n.tabIndex = 0;
+    });
+    el.addEventListener('keydown', (e) => {
+      const f = document.activeElement, row = f && el.contains(f) && f.closest('.srow, .sstep');
+      if (!row || !f.matches('[data-note], .smute, .srm') || e.altKey || e.ctrlKey || e.metaKey) return;
+      const notes = [...el.querySelectorAll('[data-note]')], here = row.querySelector('[data-note]');
+      const go = (b) => { if (!b) return; e.preventDefault(); e.stopPropagation(); b.focus(); };
+      if (e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'Home' || e.code === 'End') {
+        const i = notes.indexOf(here), to = e.code === 'Home' ? notes[0] : e.code === 'End' ? notes[notes.length - 1] : notes[i + (e.code === 'ArrowDown' ? 1 : -1)];
+        if (!to) { e.preventDefault(); e.stopPropagation(); return; }
+        go(to);
+        const t = to.closest('.srow, .sstep');
+        if (t.classList.contains('srow')) S.emit('pick', t.dataset.r); else selStep(t);
+        S.click(() => (t.classList.contains('srow') ? S.playScaleNotes([t.dataset.r]) : S.playScaleNotes([t.dataset.a, t.dataset.b], { octs: [0, t.dataset.wrap ? 1 : 0] })));
+        return;
+      }
+      if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
+        const cells = [...row.querySelectorAll('.smute, [data-note], .srm')], i = cells.indexOf(f);
+        go(cells[i + (e.code === 'ArrowRight' ? 1 : -1)] || null);
+        if (!cells[i + (e.code === 'ArrowRight' ? 1 : -1)]) { e.preventDefault(); e.stopPropagation(); }
+        return;
+      }
+      if (e.code === 'ContextMenu' || (e.code === 'F10' && e.shiftKey)) {
+        const m = row.querySelector('.srm');
+        if (m) { e.preventDefault(); e.stopPropagation(); menu(m, true); }
+      }
+    });
+  // on the window: core.js keeps ⋮'s press from the row
     el.addEventListener('click', (e) => {
       if (e.target.closest('[data-keyboard]')) S.showKeyboard(!S.keyboardOpen());
       if (e.target.closest('[data-clear]')) S.setScale([]);
@@ -1069,7 +1113,7 @@
       const choose = put
         ? () => put(row ? S.stepTyped(S.ratio('1/1'), S.ratio(t.dataset.r), false, 4) : S.stepTyped(S.ratio(t.dataset.a), S.ratio(t.dataset.b), !!t.dataset.wrap, 4))
         : () => (row ? S.emit('pick', t.dataset.r) : selStep(t));
-      const pick = !!put || !(e && e.target.closest && e.target.closest('button'));
+      const pick = !!put || !(e && e.target.closest && e.target.closest('button:not([data-note])'));
       if (pick && !(e && e.pointerType === 'touch')) choose();
       const stop = row ? S.playScaleNotes([t.dataset.r]) : S.playScaleNotes([t.dataset.a, t.dataset.b], { octs: [0, t.dataset.wrap ? 1 : 0] });
       if (!pick || !e || e.pointerType !== 'touch') return stop;

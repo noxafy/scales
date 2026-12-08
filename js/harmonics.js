@@ -162,7 +162,7 @@ S.views.harmonics = (() => {
     for (let n = 1; n <= st.N; n++) {
       const a = amps()[n - 1];
       s += `<div class="pcol ${S.primeClass(n)}${a === 0 ? ' silent' : ''}" data-n="${n}">
-        <div class="bar"><div class="fill" style="height:${a * 100}%"></div></div>
+        <div class="bar" role="slider" tabindex="${n === Math.min(barAt, st.N) ? 0 : -1}" aria-label="Partial ${n}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(a * 100)}" aria-valuetext="${a ? Math.round(a * 100) + ' percent' : 'off'}"><div class="fill" style="height:${a * 100}%"></div></div>
         <button class="pnum" data-n="${n}" title="hold to hear partial ${n}">${n}</button>
       </div>`;
     }
@@ -178,7 +178,37 @@ S.views.harmonics = (() => {
       const a = amps()[c.dataset.n - 1];
       c.querySelector('.fill').style.height = a * 100 + '%';
       c.classList.toggle('silent', a === 0);
+      barValue(c.querySelector('.bar'), a);
     });
+  }
+  // the bars as sliders, for the keyboard and screen readers (the user, 2026-12-08: painting was the only way): one Tab
+  // stop for them all, ← → go from bar to bar, ↑ ↓ change its loudness by a twentieth (Shift: a fifth), Home and End
+  // silence it and make it full. The 1/1 sounds with the spectrum, as painting does; saved as a stroke's end is
+  let barAt = 1;
+  function barValue(b, a) {
+    if (!b) return;
+    b.setAttribute('aria-valuenow', Math.round(a * 100));
+    b.setAttribute('aria-valuetext', a ? `${Math.round(a * 100)} percent` : 'off');
+  }
+  function barKey(code, e) {
+    const b = document.activeElement;
+    if (!b || !b.matches || !b.matches('.bar') || !grid.contains(b)) return false;
+    const n = +b.parentNode.dataset.n;
+    if (code === 'ArrowLeft' || code === 'ArrowRight') {
+      const to = grid.querySelector(`.pcol[data-n="${n + (code === 'ArrowRight' ? 1 : -1)}"] .bar`);
+      if (to) { b.tabIndex = -1; to.tabIndex = 0; barAt = +to.parentNode.dataset.n; to.focus(); }
+      return true;
+    }
+    const d = e.shiftKey ? 0.2 : 0.05, was = amps()[n - 1];
+    const a = code === 'ArrowUp' ? Math.min(1, was + d) : code === 'ArrowDown' ? Math.max(0, was - d) : code === 'Home' ? 0 : code === 'End' ? 1 : null;
+    if (a == null) return false;
+    amps()[n - 1] = Math.round(a * 100) / 100;
+    renderFills();
+    changed();
+    S.click(() => S.audio.tone(f0()));
+    const k = S.shapeOf(0.03);
+    if (k !== 'custom') S.setShape(k, 'harmonics'); else { S.keepToneSlot(); S.saveAmps(); }
+    return true;
   }
 
   // nothing under the bars but their numbers: a ratio and a deviation there showed a pitch without playing it, and pushed
@@ -215,7 +245,7 @@ S.views.harmonics = (() => {
     onHide() { halt(); S.parts.beats.stop(); },
     onKeyDown(code, e) {
       // the piano keys, as in every tab with a circle and a scale list
-      return S.parts.beats.onKeyDown(code, e) || S.scaleKeys.down(code);
+      return barKey(code, e) || S.parts.beats.onKeyDown(code, e) || S.scaleKeys.down(code);
     },
   };
 })();

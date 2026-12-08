@@ -42,7 +42,8 @@
     const size = S.CLOCK_SIZE, ticks = 12;
     let box = clocks.get(el);
     if (!box || box.svg.parentNode !== el) {
-      el.innerHTML = `<svg class="clock" viewBox="0 0 ${size} ${size}" role="img" aria-label="pitch clock"></svg>`;
+      el.innerHTML = `<svg class="clock" viewBox="0 0 ${size} ${size}" aria-hidden="true"></svg>`;
+      S.instrument(el, 'Scale circle');
       box = { svg: el.firstChild, now: new Map() };
       clocks.set(el, box);
       boxes.add(box);

@@ -110,6 +110,32 @@
   // outer: picked by a circle's note name (or a place to go, data-pick), which shows on the view's ring; every other pick
   // (a scale dot, a list row, a key, MIDI) shows on the scale's ring when the scale has it (S.clock)
   S.on('pick', (note, key, oct = 0, outer = false) => { S.sel = { note, rim: true, oct, outer }; keepSel(); });
+  // the readout said aloud (a polite live region, the user, 2026-12-08): what a key, an arrow, a press or MIDI selects,
+  // once it settles (a glide says only where it stopped)
+  const liveEl = document.createElement('div');
+  liveEl.className = 'sr-only'; liveEl.setAttribute('aria-live', 'polite'); liveEl.setAttribute('aria-atomic', 'true');
+  document.body.append(liveEl);
+  // Said once the note has sounded, not over it (the user, 2026-12-08: VoiceOver's ducking kept the tone low while it
+  // spoke, rising only after): the line waits until nothing sounds, then 200 ms, at most 3 s (a long run or a held chord).
+  // A note focused in the list says its own name (its button's), so it isn't said twice
+  let sayT = null, waitT = null, due = null, sounding = false;
+  const flush = () => {
+    clearTimeout(waitT); waitT = null;
+    if (due == null) return;
+    const t = due; due = null;
+    liveEl.textContent = t && liveEl.textContent === t ? t + '\u00a0' : t;
+  };
+  const trySay = () => { if (due == null) return; if (!sounding) flush(); else if (!waitT) waitT = setTimeout(flush, 3000); };
+  const say = () => {
+    clearTimeout(sayT);
+    sayT = setTimeout(() => {
+      if (document.activeElement && document.activeElement.matches('[data-note]')) { due = null; return; }
+      due = S.readSpoken(); trySay();
+    }, 150);
+  };
+  S.on('activity', (on) => { sounding = on; if (!on) setTimeout(() => { if (!sounding) trySay(); }, 200); });
+  S.on('select', say);
+  S.on('pick', say);
   S.on('scale', S.showRead);
   S.on('settings', S.showRead);
   // the octave the selected note sounds in changed: the readout shows that pitch
@@ -144,6 +170,44 @@
 
   S.esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+  // How a control got the focus: one a pointer pressed takes the class ptr-focus while it keeps it, one reached by the
+  // keyboard (Tab) not. The focus ring and the claim on Enter and Space (app.js claimsKey) go by it; the focus itself is
+  // never moved away (the user, 2026-12-08: a screen reader says where the focus is, and the next Tab goes on from there;
+  // a clicked button used to blur, so the piano keys played next wouldn't turn the browser's ring on around it)
+  let ptrAt = null;
+  window.addEventListener('pointerdown', (e) => { ptrAt = e.target; }, true);
+  window.addEventListener('keydown', (e) => { if (e.key === 'Tab') ptrAt = null; }, true);
+  document.addEventListener('focusin', (e) => { const t = e.target; if (t instanceof Element && ptrAt instanceof Node && t.contains(ptrAt)) t.classList.add('ptr-focus'); });
+  document.addEventListener('focusout', (e) => { if (e.target instanceof Element) e.target.classList.remove('ptr-focus'); });
+  S.byKeyboard = (el) => !!el && document.activeElement === el && !el.classList.contains('ptr-focus');
+  // a click no pointer began: the keyboard's Enter or Space, a screen reader's press, whatever its detail. What a
+  // pointer presses acts on its pointerdown (S.holdOn, S.playHold), so its own click is not acted on twice
+  let downAt = null;
+  window.addEventListener('pointerdown', (e) => { downAt = e.target; }, true);
+  window.addEventListener('keydown', () => { downAt = null; }, true);
+  window.addEventListener('click', () => { downAt = null; });   // after every element's own handlers
+  S.keyClick = (e) => !(downAt instanceof Node && e.target instanceof Node && (downAt === e.target || downAt.contains(e.target) || e.target.contains(downAt)));
+  // a field marked wrong (.bad) says so to a screen reader too
+  new MutationObserver((ms) => {
+    for (const m of ms) {
+      const t = m.target;
+      if (t.tagName !== 'INPUT') continue;
+      if (t.classList.contains('bad')) t.setAttribute('aria-invalid', 'true'); else t.removeAttribute('aria-invalid');
+    }
+  }).observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: true });
+  // A picture as one instrument (the user, 2026-12-08): one Tab stop, named, its keys described, role application so a
+  // screen reader passes the keys on (NVDA's and JAWS's browse mode took the letters and arrows). Its shapes are hidden
+  // from the reader (each picture's svg is aria-hidden): the arrows move through them and the live readout says where
+  S.KEYS_SAY = 'Arrow keys move the selection, Enter plays it. Letter keys A to semicolon play the scale, Z and X change octave, M mutes the selected note, Escape stops all sound.';
+  S.instrument = (el, label, keys = S.KEYS_SAY) => {
+    if (!el) return;
+    el.tabIndex = 0;
+    el.setAttribute('role', 'application');
+    el.setAttribute('aria-label', label);
+    el.setAttribute('aria-description', keys);
+  };
+  S.notInstrument = (el) => { if (!el) return; el.removeAttribute('tabindex'); ['role', 'aria-label', 'aria-description'].forEach((a) => el.removeAttribute(a)); };
+
   // A Play button (Chord, Harmonics' Play): it sounds while held, as every note does: from touch-down to letting go, at
   // least a press's minimum (start runs its notes in S.audio.press). Enter or Space on the focused button: the same
   // minimum. btn: the button, or a selector for buttons anywhere in the page (Chord, one in every side panel).
@@ -166,15 +230,28 @@
       down = e.pointerId;
       try { b.setPointerCapture(e.pointerId); } catch (err) {}
     });
-    // let go: the focus goes too, so the piano keys pressed next don't ring the button as the keyboard's
-    const up = (e) => { if (down !== e.pointerId) return; down = null; halt(); const b = hit(e); if (b) b.blur(); };
+    const up = (e) => { if (down !== e.pointerId) return; down = null; halt(); };
     root.addEventListener('pointerup', up);
     root.addEventListener('pointercancel', up);
     // the window losing focus ('release', as S.holdOn): its pointerup may never come
     S.on('release', () => { if (down !== null) { down = null; halt(); } });
     // a long press on touch screens shows no menu; a right click does, as on every button (it never sounds: button 2)
     root.addEventListener('contextmenu', (e) => { if (down !== null && hit(e)) e.preventDefault(); });
-    root.addEventListener('click', (e) => { if (!e.detail && hit(e)) { go(); halt(); } });
+    // from the keyboard: sounding while Space or Enter is down (the user, 2026-12-08: it gave a blip); a click neither a
+    // key nor a pointer held (a screen reader's press) sounds for a moment
+    let keyHeld = null;
+    root.addEventListener('keydown', (e) => {
+      const b = hit(e);
+      if (!b || (e.code !== 'Space' && e.code !== 'Enter' && e.code !== 'NumpadEnter') || !S.byKeyboard(b)) return;
+      e.preventDefault();
+      if (e.repeat || keyHeld) return;
+      keyHeld = e.code; go();
+    });
+    root.addEventListener('keyup', (e) => { if (e.code !== keyHeld) return; e.preventDefault(); keyHeld = null; halt(); });
+    root.addEventListener('click', (e) => {
+      if (!hit(e) || keyHeld || !S.keyClick(e)) return;
+      go(); setTimeout(halt, 600);
+    });
     return halt;
   };
 
@@ -316,6 +393,15 @@
       n ? live.set(e.pointerId, n) : live.delete(e.pointerId);
     });
     const end = (e) => { const h = live.get(e.pointerId); if (h) { live.delete(e.pointerId); h.stop(); } };
+    // a press from the keyboard or a screen reader (a click no pointer began; the user, 2026-12-08: VoiceOver's press did
+    // nothing on these): it sounds a moment, as Play does, and does what a pointer's press does
+    root.addEventListener('click', (e) => {
+      if (!S.keyClick(e)) return;
+      const el = e.target.closest && e.target.closest(sel);
+      if (!el || !root.contains(el)) return;
+      const h = begin(el, e, false);
+      if (h) setTimeout(h.stop, 600);
+    });
     window.addEventListener('pointerup', end);
     window.addEventListener('pointercancel', end);
     // Stop ends the press itself: its drawing goes with the sound, and a glide brings no note back; so does the window
@@ -328,7 +414,7 @@
   // segmented control: <div class="seg" data-seg="name"><button data-v="..">
   S.seg = (root, name, value, onChange) => {
     const el = root.querySelector(`[data-seg="${name}"]`);
-    const mark = (v) => el.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === String(v)));
+    const mark = (v) => el.querySelectorAll('button').forEach((b) => { const on = b.dataset.v === String(v); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     mark(value);
     el.addEventListener('click', (e) => {
       const b = e.target.closest('button');
@@ -702,7 +788,7 @@
     const chip = (s, extra = '') => {
       if (exclude.includes(s) || !only(s)) return '';
       const r = S.ratio(s);
-      return r ? `<button class="chip ${r.cls}${isOn(s) ? ' on' : ''}${extra}" data-r="${s}" title="${[S.ndTip(r, S.wideLabel(r)), S.exactC(r.cents)].filter(Boolean).join(' · ')}">${S.breakHTML(S.labelHTML(S.wideLabel(r)))}</button>` : '';
+      return r ? `<button class="chip ${r.cls}${isOn(s) ? ' on' : ''}${extra}" data-r="${s}" aria-label="${S.spoken(s)}" title="${[S.ndTip(r, S.wideLabel(r)), S.exactC(r.cents)].filter(Boolean).join(' · ')}">${S.breakHTML(S.labelHTML(S.wideLabel(r)))}</button>` : '';
     };
     const byCents = (list) => [...list].sort((a, b) => S.ratio(a).cents - S.ratio(b).cents);
     // simplest first: smaller n·d (Tenney height), ties by pitch
@@ -720,7 +806,7 @@
     const own = (fresh = true) => { if (fresh) stepList = steps ? steps() : []; return ownOf(); };
     const ownOf = () => [...new Set([...S.scale, ...S.typed])].filter((s) => S.ratio(s) && !core.includes(s) && !exclude.includes(s) && only(s))
       .map((s) => ({ key: s, c: S.ratio(s).cents, keep: isOn(s) || isAlso(s), html: () => chip(s) }))
-      .concat(stepList.map((x) => ({ key: x.key, step: true, c: x.c, keep: x.on || stepList.length <= OWN_MAX, html: () => `<button class="chip own-step ${x.cls}${x.on ? ' on' : ''}" data-r="${x.key}" title="${x.title()}">${x.html()}</button>` })))
+      .concat(stepList.map((x) => ({ key: x.key, step: true, c: x.c, keep: x.on || stepList.length <= OWN_MAX, html: () => `<button class="chip own-step ${x.cls}${x.on ? ' on' : ''}" data-r="${x.key}" aria-label="${S.spokenStep(S.parseStep(x.key)) || x.key}" title="${x.title()}">${x.html()}</button>` })))
       .sort((a, b) => a.c - b.c);
     const ownShown = (items) => (ownAll || items.length <= OWN_MAX ? items : items.filter((x, i) => i < OWN_MAX || x.keep));
     const render = () => {
@@ -738,7 +824,7 @@
           ${et ? `<div class="lib-row"><span class="lib-label">EDO</span><div class="chips">${Array.from({ length: 12 }, (_, i) => {
             const s = i === 11 ? '2/1' : S.edoKey(i + 1, 12);
             if (exclude.includes(s)) return '';
-            return `<button class="chip et${isOn(s) ? ' on' : ''}" data-r="${s}" title="${(i + 1) * 100}¢">${S.labelHTML(S.ratio(s).label)}</button>`;   // the note it gives, as the tone chips name it (4\12 reads 1\3)
+            return `<button class="chip et${isOn(s) ? ' on' : ''}" data-r="${s}" aria-label="${S.spoken(s)}" title="${(i + 1) * 100}¢">${S.labelHTML(S.ratio(s).label)}</button>`;   // the note it gives, as the tone chips name it (4\12 reads 1\3)
           }).join('')}</div></div>` : ''}
         </div>` : ''}
         <div class="chips picker-own">${extras.join('')}${input}</div>`;

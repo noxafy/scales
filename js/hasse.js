@@ -91,7 +91,7 @@
           nodes += `<g class="hnode ${S.primeClass(n)}" data-n="${key}" data-r="${N.noteOf(key)}" transform="translate(${x},${y})"><title>${key} · ${N.noteOf(key)}</title><rect x="${-w / 2}" y="${-PH / 2}" width="${w}" height="${PH}" rx="${PH / 2}"/><text dy="${S.DY_SANS}">${key}</text></g>`;
         }
         const m = 4, vw = x1 - x0 + 2 * m, vh = y1 + PH + 2 * m;
-        return `<svg class="hasse-svg" viewBox="${x0 - m} ${-PH / 2 - m} ${vw} ${vh}" width="${vw}" height="${vh}">${edges}${nodes}</svg>`;
+        return `<svg class="hasse-svg" aria-hidden="true" viewBox="${x0 - m} ${-PH / 2 - m} ${vw} ${vh}" width="${vw}" height="${vh}">${edges}${nodes}</svg>`;
       },
     };
     return hasse;

@@ -207,6 +207,7 @@ S.parts.spiral = (() => {
         <div data-svg></div>
       </div>`)}`;
     svgEl = el.querySelector('[data-svg]');
+    S.instrument(svgEl, 'Spiral');
     headEl = el.querySelector('[data-head]');
     fitHead = S.fitHead(headEl);
     runsEl = el.querySelector('[data-runs]');
@@ -565,7 +566,7 @@ S.parts.spiral = (() => {
     // press areas and the sounding glow reach no further than the next turn
     const vars = `--sp-hit:${f1(S.clamp(dr, BAND, 20))}px;--glow-max:${f1(Math.max(BAND, 2 * dr - BAND))}px`;
     hov = null; ov.clear(); raised = st.path[st.t] ? st.t : null;   // a new drawing: the next move points again
-    svgEl.innerHTML = `<svg class="spiral-svg${st.path.length > 1 && st.path[st.t] ? ' runs' : ''}" style="${vars}" viewBox="0 0 ${W} ${W}" role="img" aria-label="Spiral of the path">${s}${segs}<g class="sp-top"></g><g class="sp-dots">${dots}</g></svg>`;
+    svgEl.innerHTML = `<svg class="spiral-svg${st.path.length > 1 && st.path[st.t] ? ' runs' : ''}" style="${vars}" viewBox="0 0 ${W} ${W}" aria-hidden="true">${s}${segs}<g class="sp-top"></g><g class="sp-dots">${dots}</g></svg>`;
     syncOverlays();
   }
   // a note's dot. A note inside a mass (every step beside it in one) has none, as its steps (a thousand dots there,

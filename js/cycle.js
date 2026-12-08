@@ -261,6 +261,7 @@ S.parts.cycle = (() => {
       </div>`)}`;
     clockEl = side.clock;
     svgEl = el.querySelector('[data-svg]');
+    S.instrument(svgEl, 'Cycle');
     headEl = el.querySelector('[data-head]');
     fitHead = S.fitHead(headEl);
     editIn = el.querySelector('[data-in="step"]');
@@ -711,7 +712,7 @@ S.parts.cycle = (() => {
       dots += `<circle class="cdot ${S.ratio(str).cls}${sel}" data-i="${i}" data-r="${str}" cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${dotR}"><title>${S.noteTitle(S.ratio(str), S.fold(v.cum[i]))}</title></circle>`;
     }
     labels += placeLabels(oLabs, k);
-    svgEl.innerHTML = `<svg class="cycle-svg" viewBox="0 0 ${W} ${W}" role="img" aria-label="Cycle of steps">${inner}${pins}${arcs}${labels}${dots}${locks}</svg>`;
+    svgEl.innerHTML = `<svg class="cycle-svg" viewBox="0 0 ${W} ${W}" aria-hidden="true">${inner}${pins}${arcs}${labels}${dots}${locks}</svg>`;
     if (hov) svgEl.querySelectorAll(hov).forEach((x) => x.classList.add('hov'));
   }
 

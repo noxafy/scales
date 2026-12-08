@@ -83,7 +83,7 @@ S.parts.beats = (() => {
           </div>
           <div class="beats-head">
             <div class="tools beats-tools">
-              <div class="nudges">${NUDGES.map(([d, key]) => `<button class="nudge" data-d="${d}" title="${key}">${d < 0 ? '−' + -d : '+' + d}</button>`).join('')}</div>
+              <div class="nudges">${NUDGES.map(([d, key]) => `<button class="nudge" data-d="${d}" title="${key}" aria-label="${d < 0 ? 'Down' : 'Up'} ${Math.abs(d)} cent">${d < 0 ? '−' + -d : '+' + d}</button>`).join('')}</div>
               <span class="beats-end">
                 <button class="btn quiet on" data-act="snap" aria-pressed="true" title="Lock onto dips (Shift: the opposite)">Snap</button>
               </span>
@@ -109,6 +109,7 @@ S.parts.beats = (() => {
     playBtn = el.querySelector('[data-act="play"]');
     halt = S.playHold(playBtn, startPlay, stopPlay);
     curveEl = el.querySelector('[data-curve]');
+    S.instrument(curveEl, 'Roughness curve', 'Arrow keys move the tone in hand, Alt by a tenth of a cent, Shift by ten. Page up and Page down take the next or previous tone in hand. Plus adds a tone on the deepest free dip, Delete removes the tone in hand. Enter plays the selection, Escape stops all sound.');
     waveEl = el.querySelector('[data-wave]');
     beatsEl = el.querySelector('[data-beats]');
 
@@ -267,6 +268,7 @@ S.parts.beats = (() => {
     };
     // a new slider where a press landed (begin), in hand: the curve is now its roughness against all the others, morphing
     // as for a take, and the press goes on as its drag. A dip's label puts it on that dip (as the curve showed it before)
+    addTone = addAt;   // for the keys (toneKey), outside this mount
     function addAt(e) {
       const dip = e.dip != null ? st.curve?.minima[e.dip] : null;
       if (st.curve) morph = { ds: st.curve.ds, max: st.curve.max, t0: performance.now() };
@@ -527,6 +529,29 @@ S.parts.beats = (() => {
   function rowHeard() { if (st.fromKeys) { st.fromKeys = false; S.setOct(0); shareAct(); } }
   // the row sounds in its one octave, so the readout does too
   function rowPlayed() { rowHeard(); S.setOct(0); shareAct(); }
+  // the curve focused (a keyboard's or screen reader's way to what a press on it does, the user, 2026-12-08): the next or
+  // previous tone in hand, a tone added on the deepest dip no tone stands on, the tone in hand removed. Each says where
+  // it is (the selection, spoken) and sounds as a press does
+  let addTone = null;
+  function toneKey(code) {
+    const i = st.tones.indexOf(st.act), heard = () => { S.select(tKey(st.act), 'beats'); rowPlayed(); S.click(startVoices); };
+    if (code === 'PageUp' || code === 'BracketRight' || code === 'PageDown' || code === 'BracketLeft') {
+      const d = code === 'PageUp' || code === 'BracketRight' ? 1 : -1;
+      take(st.tones[(i + d + st.tones.length) % st.tones.length]); heard(); return true;
+    }
+    if (code === 'Equal' || code === 'NumpadAdd' || code === 'Insert') {
+      if (st.tones.length >= MAXT) { S.refuse(null, `At most ${MAXT} tones`); return true; }
+      const free = (st.curve?.minima || []).map((m, k) => ({ m, k })).filter(({ m }) => !st.tones.some((t) => Math.abs(t.c - m.c) < 0.5));
+      if (!free.length) return true;
+      addTone({ dip: free.reduce((b, x) => (x.m.d < b.m.d ? x : b)).k });
+      tonesChanged(); heard(); return true;
+    }
+    if (code === 'Delete' || code === 'Backspace') {
+      if (st.tones.length <= MINT) { S.refuse(null, `At least ${MINT} tones`); return true; }
+      removeTone(st.act); heard(); return true;
+    }
+    return false;
+  }
   // the tone in hand to c cents above the 1/1, as given (str: its note, from a note picked, a dip or a nudge; a note
   // keeps its exact cents, 3/2: 701.955000865…, as it sounds). A position, not a place of its own, comes through gridNote
   function moveAct(c, str = null) {
@@ -829,7 +854,7 @@ S.parts.beats = (() => {
     if (p < 1) requestAnimationFrame(renderCurve); else morph = null;
     let path = '';
     xs.forEach((c, i) => (path += (i ? 'L' : 'M') + X(c).toFixed(1) + ' ' + yAt(i).toFixed(1)));
-    let svg = `<svg viewBox="0 0 ${W} ${total}" class="curve-svg">`;
+    let svg = `<svg viewBox="0 0 ${W} ${total}" class="curve-svg" aria-hidden="true">`;
     // cent numbers every 100¢, or every 200 / 300¢ when they would be under 40 px apart (phones)
     const every = [1, 2, 3].find((n) => X(n * 100) / k >= 40) || 4;
     const axis = total - 20 * k;   // the lines run through the dip labels' room under the curve to the cent numbers, so those read as the curve's
@@ -1083,6 +1108,7 @@ S.parts.beats = (() => {
     setState: (o) => { setTones(o.tones, o.act); store(); if (el) tonesChanged(); },
     playSel: () => { takeSel(); return S.playSel(); },   // Enter: the readout's selection, as every view; taken into the row as a press on it is
     onKeyDown(code, e) {
+      if (el && document.activeElement === curveEl && toneKey(code)) return true;
       const step = e.shiftKey ? 10 : e.altKey ? 0.1 : 1;
       if (code === 'ArrowRight' || code === 'ArrowUp') { nudgeAct(step); return true; }
       if (code === 'ArrowLeft' || code === 'ArrowDown') { nudgeAct(-step); return true; }

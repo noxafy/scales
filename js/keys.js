@@ -60,7 +60,7 @@
         if (x.className !== cls) x.className = cls;
         if (b) x.dataset.r = b.str; else delete x.dataset.r;
         x.title = b ? r.label : '';
-        x.setAttribute('aria-label', b ? `${l} ${r.label}` : l);
+        x.setAttribute('aria-label', b ? `${l}: ${S.spoken(b.str)}` : l);
         x.firstChild.textContent = l;
       });
       kb.querySelectorAll('[data-l]').forEach((x) => { x.textContent = letters(x.dataset.l); });
