@@ -761,6 +761,10 @@ input[type="search"].text-in::-webkit-search-cancel-button { display: none; }
   border: 1px solid var(--line); background: var(--panel); color: var(--ink-2); font-size: var(--fs-m); line-height: 1;   /* an icon button's look */
   touch-action: manipulation;
 }
+.pan svg { width: 14px; height: 14px; fill: currentColor; }   /* drawn, equilateral, 12 px wide (the font's ▲ was 12.8): its centre of mass on the button's centre, not its box's (box-centred, it looked low; the user) */
+.pan.down svg { transform: rotate(180deg); }
+.pan.left svg { transform: rotate(-90deg); }
+.pan.right svg { transform: rotate(90deg); }
 .pan.up { top: 4px; left: 50%; transform: translateX(-50%); }
 .pan.down { bottom: 4px; left: 50%; transform: translateX(-50%); }
 /* the side arrows on the middle row, as up and down on the middle column: a row number of four characters or more (−300) on

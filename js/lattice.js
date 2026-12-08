@@ -490,10 +490,10 @@ S.parts.lattice = (() => {
           ${S.latticeHead('<button class="btn quiet recenter" data-pan="home" hidden>Recenter</button>')}
           <div class="lattice-frame">
             <div class="lattice" data-lattice></div>
-            <button class="pan up" data-pan="up" aria-label="Move up">▲</button>
-            <button class="pan down" data-pan="down" aria-label="Move down">▼</button>
-            <button class="pan left" data-pan="left" aria-label="Move left">◀</button>
-            <button class="pan right" data-pan="right" aria-label="Move right">▶</button>
+            <button class="pan up" data-pan="up" aria-label="Move up"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 .07L13 10.46H1Z"/></svg></button>
+            <button class="pan down" data-pan="down" aria-label="Move down"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 .07L13 10.46H1Z"/></svg></button>
+            <button class="pan left" data-pan="left" aria-label="Move left"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 .07L13 10.46H1Z"/></svg></button>
+            <button class="pan right" data-pan="right" aria-label="Move right"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 .07L13 10.46H1Z"/></svg></button>
             ${['up', 'down', 'left', 'right'].map((d) => `<button class="pan-n ${d}" data-jump="${d}" hidden></button>`).join('')}
           </div>
       </div>`)}`;
