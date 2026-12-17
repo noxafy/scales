@@ -779,13 +779,26 @@
   // a note as kept, or null past what a kept note may be (S.EXP_MAX, S.PRIMES_MAX): what the scale and a link's scale
   // take (S.keyWhy says why not); S.anyKey with any number of primes, the Lattice's own notes (the user, 2026-11-24: they
   // only can't go in the scale)
-  const keyOf = (x, cap) => { const e = S.qParse(x); if (e) return !cap || S.oddPrimes(e) <= S.PRIMES_MAX ? S.qNote(e) : null; const t = parseTemp(String(x)) || mixInfo(String(x)); return t && t.str; };
+  // a ratio's key only if it reads back: folded, its power of 2 within S.EXP_MAX too (3^700000 folds by 2^-1109473, a key
+  // S.qParse refuses, so a scale or a store held a note it dropped on the next read)
+  const foldReads = (e) => isTwo(e) || Math.abs(S.qFold(e).e[2] || 0) <= S.EXP_MAX;
+  const keyOf = (x, cap) => {
+    const e = S.qParse(x);
+    if (e) {
+      if (cap && S.oddPrimes(e) > S.PRIMES_MAX) return null;
+      if (isTwo(e)) return '2/1';
+      const f = S.qFold(e).e;   // folded once (S.qNote's own way), its 2s checked
+      return Math.abs(f[2] || 0) <= S.EXP_MAX ? S.qText(f) : null;
+    }
+    const t = parseTemp(String(x)) || mixInfo(String(x));
+    return t && t.str;
+  };
   S.noteKey = (x) => keyOf(x, true);
   S.anyKey = (x) => keyOf(x, false);
   S.keyWhy = (x) => {
     const e = S.qParse(x, Infinity);
     if (!e) return null;
-    if (Object.values(e).some((k) => Math.abs(k) > S.EXP_MAX)) return S.TOO_BIG_EXP;
+    if (Object.values(e).some((k) => Math.abs(k) > S.EXP_MAX) || !foldReads(e)) return S.TOO_BIG_EXP;
     return S.oddPrimes(e) > S.PRIMES_MAX ? S.TOO_MANY_PRIMES : null;
   };
   // the step from note a up to note b (+ an octave if wrap): a ratio between two ratios, k\N between
