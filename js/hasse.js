@@ -42,12 +42,15 @@
 
   const PH = 24, GAP = 4;   // a number's pill: 24 high, as wide as its digits
   const kind = (st) => {
-    const pillW = (m) => 12 + 8.5 * hkey(st, m).length;
+    // its digits measured (S.textWidth) in the number's own font (.hnode text), 6 px a side: estimated per character,
+    // a ÷ number's slash and 1s came out wider than they are
+    const font = () => { const cs = getComputedStyle(document.documentElement); return `600 ${cs.getPropertyValue('--fs-m').trim() || '14px'} ${cs.getPropertyValue('--sans')}`; };
+    const pillW = (m, f = font()) => 12 + S.textWidth(hkey(st, m), f);
     // the spacing with the smallest area whose numbers don't touch: it keeps one shape as More adds numbers
     // (the picture widens; the panel scrolls sideways), where fitting the width made it jump to twice the height
     function layout(ns) {
       const [, b, c] = haxAbs(st);
-      const it = ns.map((n) => ({ n, eb: N.expOf(n, b), ec: N.expOf(n, c), ly: Math.log2(n), w: pillW(n) })).sort((p, q) => p.ly - q.ly);
+      const f = font(), it = ns.map((n) => ({ n, eb: N.expOf(n, b), ec: N.expOf(n, c), ly: Math.log2(n), w: pillW(n, f) })).sort((p, q) => p.ly - q.ly);
       const L = Math.log2(Math.max(...ns));
       let best = null;
       const rng = (p) => p ? Array.from({ length: 60 }, (_, i) => 4 + 4 * i) : [0];   // an axis set to – has no spacing to search
@@ -78,14 +81,14 @@
       down: (H) => Math.floor(H / 4),
       draw(fig, H) {
         const [a, b, c] = haxAbs(st), ns = N.smooth(hasse.ps(), H);
-        const { hy, db, dc } = layout(ns);
+        const { hy, db, dc } = layout(ns), f = font();
         const pos = (n) => [N.expOf(n, b) * db - N.expOf(n, c) * dc, Math.log2(n) * hy];
         let x0 = Infinity, x1 = -Infinity, y1 = 0;
-        for (const n of ns) { const [x, y] = pos(n), w = pillW(n) / 2; x0 = Math.min(x0, x - w); x1 = Math.max(x1, x + w); y1 = Math.max(y1, y); }
+        for (const n of ns) { const [x, y] = pos(n), w = pillW(n, f) / 2; x0 = Math.min(x0, x - w); x1 = Math.max(x1, x + w); y1 = Math.max(y1, y); }
         const set = new Set(ns);
         let edges = '', nodes = '';
         for (const n of ns) {
-          const [x, y] = pos(n), w = pillW(n);
+          const [x, y] = pos(n), w = pillW(n, f);
           for (const p of [a, b, c]) if (p && set.has(n * p)) { const [x2, y2] = pos(n * p); edges += `<line class="hedge ${S.primeClass(p)}" x1="${x}" y1="${y}" x2="${x2}" y2="${y2}"/>`; }
           const key = hkey(st, n);
           nodes += `<g class="hnode ${S.primeClass(n)}" data-n="${key}" data-r="${N.noteOf(key)}" transform="translate(${x},${y})"><title>${key} · ${N.noteOf(key)}</title><rect x="${-w / 2}" y="${-PH / 2}" width="${w}" height="${PH}" rx="${PH / 2}"/><text dy="${S.DY_SANS}">${key}</text></g>`;
