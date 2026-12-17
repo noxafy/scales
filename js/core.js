@@ -1225,7 +1225,7 @@
     // screen shows every digit (.tip-pop; the headline plays)
     const c = `<b title="${S.exactC(r.cents)}">${S.fmtC(r.cents)}¢</b>`, inC = S.isCents(r), nd = S.ndTip(r, S.wideLabel(r));
     return `<div class="big"><span class="sr-only">${S.isCents(r) ? sayC(r.cents) : S.spoken(r.str)}</span><span class="mono hl" data-ro aria-hidden="true" data-rn="${r.str}"${inC ? ` title="${S.exactC(r.cents)}"` : nd ? ` title="${nd}"` : r.tip ? ` title="${r.tip}"` : ''}>${inC ? `${S.fmtC(r.cents)}¢` : S.breakHTML(S.labelHTML(S.wideLabel(r)))}</span>${S.addBtn(r.str)}</div>
-      <div class="sub mono"><span class="sr-only">${sayC(r.cents)}, ${S.fmtHz(f)} hertz, ${n.name} ${n.oct}${S.fmtDev(n.dev).startsWith('±') ? '' : ' ' + S.fmtDev(n.dev).replace('−', 'minus ').replace('+', 'plus ').replace('¢', ' cents')}</span><span aria-hidden="true">${c} · <span title="${S.exactHz(f)}">${S.fmtHz(f)} Hz</span> · ${n.name}${n.oct} <span title="${S.exactDev(S.etDev(r.cents))}">${S.fmtDev(n.dev)}</span></span></div>`;
+      <div class="sub mono"><span class="sr-only">${sayC(r.cents)}, ${S.fmtHz(f)} hertz, ${n.name} ${n.oct}${S.fmtDev(n.dev).startsWith('±') ? '' : ' ' + S.fmtDev(n.dev).replace('−', 'minus ').replace('+', 'plus ').replace('¢', ' cents')}</span><span aria-hidden="true">${c} · <span title="${S.exactHz(f)}">${S.fmtHz(f)} Hz</span> · <b>${n.name}${n.oct}</b> <span title="${S.exactDev(S.etDev(r.cents))}">${S.fmtDev(n.dev)}</span></span></div>`;
   };
   S.readBox = () => `<div class="readout">${readHTML()}</div>`;
   S.showRead = () => { const h = readHTML(); document.querySelectorAll('.readout').forEach((el) => { el.innerHTML = h; }); };
