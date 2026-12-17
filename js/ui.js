@@ -806,7 +806,7 @@
     const own = (fresh = true) => { if (fresh) stepList = steps ? steps() : []; return ownOf(); };
     const ownOf = () => [...new Set([...S.scale, ...S.typed])].filter((s) => S.ratio(s) && !core.includes(s) && !exclude.includes(s) && only(s))
       .map((s) => ({ key: s, c: S.ratio(s).cents, keep: isOn(s) || isAlso(s), html: () => chip(s) }))
-      .concat(stepList.map((x) => ({ key: x.key, step: true, c: x.c, keep: x.on || stepList.length <= OWN_MAX, html: () => `<button class="chip own-step ${x.cls}${x.on ? ' on' : ''}" data-r="${x.key}" aria-label="${S.spokenStep(S.parseStep(x.key)) || x.key}" title="${x.title()}">${x.html()}</button>` })))
+      .concat(stepList.map((x) => ({ key: x.key, step: true, c: x.c, keep: x.on || stepList.length <= OWN_MAX, html: () => `<button class="chip own-step ${x.cls}${x.on ? ' on' : ''}" data-r="${x.key}" aria-label="${S.spokenStep(S.readStep(x.key)) || x.key}" title="${x.title()}">${x.html()}</button>` })))
       .sort((a, b) => a.c - b.c);
     const ownShown = (items) => (ownAll || items.length <= OWN_MAX ? items : items.filter((x, i) => i < OWN_MAX || x.keep));
     const render = () => {

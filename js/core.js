@@ -602,9 +602,10 @@
       const e = S.qParse(t);   // and its note too: 3**999999 folds by 2**-1584960, past S.EXP_MAX, and has none
       return e && Math.abs(S.qFold(e).e[2] || 0) <= S.EXP_MAX ? { t: S.qText(e), c: S.qCents(e), r: e } : null;
     }
-    const m = t.match(/^(\d+)\s*\\\s*(\d+)$/);
+    // signed as edoStep writes a step down (−700 is −7\12), so every step's text reads back here
+    const m = t.match(/^(-?\d+)\s*\\\s*(\d+)$/);
     // k and N as whole numbers a double holds exactly (2\9007199254740994 was read as 1\4503599627370497)
-    if (m) return +m[2] && Number.isSafeInteger(+m[1]) && Number.isSafeInteger(+m[2]) && +m[1] / +m[2] <= S.EXP_MAX ? edoStep(+m[1], +m[2]) : null;
+    if (m) return +m[2] && Number.isSafeInteger(+m[1]) && Number.isSafeInteger(+m[2]) && Math.abs(+m[1]) / +m[2] <= S.EXP_MAX ? edoStep(+m[1], +m[2]) : null;
     // cents and k\N no further than 2**999999 (S.EXP_MAX octaves), as far as a ratio goes: 10¹²¢ was a billion Spiral turns
     // cents within S.EXACT of a simple ratio are it (the user, 2026-11-23: 701.95500087 is 3/2 as kept in cents, so
     // 3/2 − 701.95500087 is ratio arithmetic, the 1/1); near is not the same: 702 stays cents
@@ -714,6 +715,9 @@
     if (t.r) return S.ratioStep(S.qMul(R, t.r));
     return mixStep(R, t.edo ? { c: t.c, edo: t.edo } : { c: t.c });
   };
+  // a step's text in either form: one part (S.parseStep) or a sum, a ratio with a tempered part among them (S.parseMixStep:
+  // S.stepText writes 5/4+14 between a mixed note and a ratio, which S.parseStep alone can't read)
+  S.readStep = (t) => S.parseStep(t) || S.parseMixStep(t);
   // why a typed interval or note reads as none (S.parseStep and S.parseMixStep both refused it): a few words for the toast
   // (S.refuse), the first term that fails named when there are several; null for an empty field. "Too large" says its
   // limit (the user, 2026-11-24): S.EXP_MAX octaves, 2^53 steps per octave for k\N and sums, 2^53 for a factor past 1000
@@ -739,7 +743,7 @@
   const termWhy = (x) => {
     const t = String(x).trim().replace(/¢$/, '').trim().replace('−', '-');
     if (!t) return 'A term is missing';
-    const m = t.match(/^(\d+)\s*\\\s*(\d+)$/);
+    const m = t.match(/^(-?\d+)\s*\\\s*(\d+)$/);
     if (m) return !+m[2] ? 'An EDO can’t have 0 steps' : Number.isSafeInteger(+m[1]) && Number.isSafeInteger(+m[2]) ? TOO_FAR : TOO_FINE;
     if (/^-?(\d+\.?\d*|\.\d+)$/.test(t)) return TOO_FAR;
     if (!RATIO_TXT.test(t)) return NOT_READ;

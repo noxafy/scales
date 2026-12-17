@@ -1010,7 +1010,7 @@
       const str = au[i], { next, wrap } = stepTo(au, i);
       const a = S.ratio(str), b = S.ratio(next), step = S.stepLabel(a, b, wrap);
       const c = au.length > 1 ? (wrap ? 1200 : 0) + b.cents - a.cents : 1200;
-      const say = `Step ${S.spokenStep(S.parseStep(S.stepText(a, b, wrap)))}, ${S.sayCents(c)}`;
+      const say = `Step ${S.spokenStep(S.readStep(S.stepText(a, b, wrap)))}, ${S.sayCents(c)}`;
       return `<div class="sstep" data-a="${str}" data-b="${next}"${wrap ? ' data-wrap="1"' : ''}>
           <span class="sc"><button class="snote" data-note tabindex="${'step:' + str === tabAt ? 0 : -1}" aria-label="${say}">↕</button></span><span class="sc">${((h) => `<span class="mono"${h.includes('class="l') ? '' : ' aria-hidden="true"'}>${h}</span>`)(step ? labelHTML(step, stepId(str, next, wrap)) : '')}</span><span class="sc" aria-hidden="true"><span class="mono num" title="${S.exactC(c)}${step || a.temp || b.temp || au.length < 2 ? '' : ' · ' + S.caretText(S.stepText(a, b, wrap))}">${S.fmtC(c)}</span></span><span class="sc"></span></div>`;   // a difference: to the app's precision, as a deviation
     };
@@ -1083,7 +1083,7 @@
     // a step's interval (the user's idea, 2026-11-24): from its lower note, in the octave the step plays it, up to the
     // upper; selected in the list, and only there (S.select), marked as a picked row is
     const selStep = (t) => {
-      const a = S.ratio(t.dataset.a), b = S.ratio(t.dataset.b), s = a && b && S.parseStep(S.stepText(a, b, !!t.dataset.wrap));
+      const a = S.ratio(t.dataset.a), b = S.ratio(t.dataset.b), s = a && b && S.readStep(S.stepText(a, b, !!t.dataset.wrap));
       if (s) S.select(S.stepNote(s), 'list', 0, { s, low: a.cents, ends: [a.str, b.str], at: { a: a.str, b: b.str } });
     };
     const markStep = () => {
