@@ -370,8 +370,6 @@ S.parts.lattice = (() => {
     const w = 1 + 5 * t;
     return `<circle class="seg int" r="${(NR + w / 2 - 1).toFixed(2)}" style="stroke-width:${w.toFixed(2)};--t:${Math.round(35 + 65 * t)}%"/>${SELRING}`;
   };
-  // as S.fmtDev, whole cents: ±0 only when exact, −0 / +0 when it rounds to zero
-  const fmtD = (x) => { const r = Math.round(x); return Math.abs(x) < S.EXACT ? '±0' : (x > 0 ? '+' : '−') + Math.abs(r); };
   const intTitle = (str) => { const r = S.ratio(str); return r.label + (NAMES[str] ? ' ' + NAMES[str] : ''); };
   // the two triangles of a square, as steps [up, right] from its lower-left corner (the diagonal \ is
   // the axes' quotient, 6/5): a note and both axis steps above it, its overtone chord (4:5:6, 4:6:7 …),
@@ -634,16 +632,20 @@ S.parts.lattice = (() => {
   // 0.66: any cents with its + and ¢ fits (six characters at most, S.centsDigits: +1158.0¢), so a node of cents gives way to
   // its steps only for a long ratio part (2187/2048)
   const FIT_MIN = 0.66;
+  // each line on its own: a long deviation leaves its name whole
   function fitted(lines) {
-    const f = font(), k = Math.min(1, FIT / Math.max(...lines.map(([, , s]) => S.textWidth(s, f))));
-    if (k < FIT_MIN) return null;
-    const txt = lines.map(([cls, y, s]) => `<text class="${cls}" y="${y}">${S.esc(s)}</text>`).join('');
-    return k < 1 ? `<g transform="scale(${k.toFixed(3)})">${txt}</g>` : txt;
+    const f = font(), ks = lines.map(([, , s]) => Math.min(1, FIT / S.textWidth(s, f)));
+    if (Math.min(...ks) < FIT_MIN) return null;
+    return lines.map(([cls, y, s], i) => {
+      const txt = `<text class="${cls}"${ks[i] < 1 ? '' : ` y="${y}"`}>${S.esc(s)}</text>`;
+      return ks[i] < 1 ? `<g transform="translate(0 ${y}) scale(${ks[i].toFixed(3)})">${txt}</g>` : txt;
+    }).join('');
   }
   function nodeText(r, sp, lab) {
     const t = (cls, y, s) => `<text class="${cls}" y="${y}">${S.esc(s)}</text>`;
-    if (lab === 'name') return fitted([['n-main', -2, sp.name], ['n-sub', 13, fmtD(sp.dev) + '¢']]);   // C₉₀₀₀₀♭ as a long ratio: smaller, else the node's steps
-    if (lab === 'cents') return t('n-main', 5, r.cents.toFixed(0));
+    // cents as everywhere (S.fmtC, S.fmtDev), smaller where a line wouldn't fit; C₉₀₀₀₀♭ as a long ratio: else the node's steps
+    if (lab === 'name') return fitted([['n-main', -2, sp.name], ['n-sub', 13, S.fmtDev(sp.dev)]]);
+    if (lab === 'cents') return fitted([['n-main', 5, S.fmtC(r.cents)]]);
     // a ratio with cents: its two parts, stacked; k\N or cents. Smaller where the longer line wouldn't fit, as far as
     // FIT_MIN of its size (as placeText's lines shrink); past that, as a long ratio, the node's steps
     if (r.mix) return fitted([['n-r', -2, r.rpart.label], ['n-sub', 13, (r.down ? '−' : '+') + r.tshown.label]]);
