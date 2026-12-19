@@ -1435,7 +1435,7 @@ html { -webkit-tap-highlight-color: transparent; }
 .sp-dot.pt { fill: var(--panel); stroke: var(--c); stroke-width: 1.5; }
 .sp-dot.sel { stroke: var(--accent); stroke-width: 3; }
 .sp-dot.hot { stroke: var(--sounding); stroke-width: 2; }
-.sp-pick .text-in { width: 140px; }   /* takes cents and k\N too */
+.sp-pick .text-in, .axis-pop .text-in { width: 140px; }   /* takes cents and k\N too (the Spiral's and the Lattice's axis pickers) */
 /* the path's runs: one chip per run (count × interval), the chosen one filled; + adds a run */
 .sp-runs { flex-wrap: wrap; gap: var(--sp-s); }
 .sp-run .arr { width: 12px; height: 12px; vertical-align: -1px; margin-right: 2px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transform: rotate(-90deg); }
