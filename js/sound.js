@@ -76,8 +76,10 @@
 
   /* ---------- audio ---------- */
 
-  // one loudness everywhere: a voice alone, or one of n sounding together (Chord's rule, its sum grows as √n)
-  S.gainOf = (n) => (n > 1 ? 0.3 / Math.sqrt(n) : 0.26);
+  // one loudness everywhere: up to five notes together each sound as one alone, as keys do (each key is a chord of
+  // one; the user heard a Lattice triangle quieter than the same three keys, 2026-12-20); past five they share what
+  // five make (their sum grows as √n), so a large Chord isn't pushed into the ceiling harder than five keys are
+  S.gainOf = (n) => Math.min(0.26, 0.26 * Math.sqrt(5 / n));
 
   S.audio = (() => {
     let ctx = null, out = null, immediate = false, pressing = 0, live = false;
