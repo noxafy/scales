@@ -184,8 +184,11 @@
   // pointer presses acts on its pointerdown (S.holdOn, S.playHold), so its own click is not acted on twice
   let downAt = null;
   window.addEventListener('pointerdown', (e) => { downAt = e.target; }, true);
-  window.addEventListener('keydown', () => { downAt = null; }, true);
+  // only the keys that click: a piano key held through a press (its repeats) made the press's own click count as a
+  // keyboard's, and the triangle let go sounded again for 600 ms (the user, 2026-12-20)
+  window.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') downAt = null; }, true);
   window.addEventListener('click', () => { downAt = null; });   // after every element's own handlers
+  window.addEventListener('pointercancel', () => { downAt = null; });   // a swipe that scrolled: no click follows it
   S.keyClick = (e) => !(downAt instanceof Node && e.target instanceof Node && (downAt === e.target || downAt.contains(e.target) || e.target.contains(downAt)));
   // a field marked wrong (.bad) says so to a screen reader too
   new MutationObserver((ms) => {
