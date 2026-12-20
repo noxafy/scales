@@ -13,9 +13,10 @@
   let clickTail = null;
   S.click = (fn) => {
     if (clickTail) S.audio.immediately(clickTail);
-    const stop = S.audio.press(fn);   // a stop function, or a voice with its own stop (S.audio.tone): a tone a bar's key played rang on (the user, 2026-12-08)
-    clickTail = typeof stop === 'function' ? stop : stop && typeof stop.stop === 'function' ? () => stop.stop() : null;
-    if (clickTail) clickTail();
+    const [stop, got] = S.audio.catching(() => S.audio.press(fn));   // a stop function, or a voice with its own stop (S.audio.tone): a tone a bar's key played rang on (the user, 2026-12-08)
+    if (typeof stop === 'function') stop(); else if (stop && typeof stop.stop === 'function') stop.stop();
+    // the next click cuts this one's tail through its voices, not its stop again (that put out its notes' lights twice)
+    clickTail = () => got.forEach((h) => h.stop());
   };
   S.rimStep = (str, d) => {
     const ns = S.scale;

@@ -82,7 +82,7 @@
   S.gainOf = (n) => Math.min(0.26, 0.26 * Math.sqrt(5 / n));
 
   S.audio = (() => {
-    let ctx = null, out = null, immediate = false, pressing = 0, live = false;
+    let ctx = null, out = null, immediate = false, pressing = 0, live = false, caught = null;
     const waves = new Map();
     const voices = new Set();     // every voice still producing samples (incl. release tails)
     const sounding = new Set();   // voices not yet told to stop: what the Stop button reflects
@@ -186,7 +186,14 @@
     // voice: each gets a handle, and the voice lets go when the last handle does; the first press's timbre and level
     // stay. opt.own keeps a voice to itself (Harmonics' painted partial, Beats' voices that glide: setFreq)
     const shared = new Set();   // {v, f, n}: a held press's voice, its frequency, how many handles hold it
-    function tone(freq, opt = {}) {
+    // the handles a press started, so S.holdOn can cut their tails without calling the press's own stop again (that
+    // took its notes' lights off a second time: a chord let go put out the keys still holding its notes, 2026-12-20)
+    function tone(freq, opt) {
+      const h = toneOf(freq, opt);
+      if (caught) caught.push(h);
+      return h;
+    }
+    function toneOf(freq, opt = {}) {
       if (!pressing || opt.dur || opt.own) return voice(freq, opt);
       let p = [...shared].find((q) => q.v.held && Math.abs(Math.log2(q.f / freq)) < 1e-9);
       if (!p) { p = { v: voice(freq, opt), f: freq, n: 0 }; shared.add(p); }
@@ -366,6 +373,8 @@
       immediately(fn) { immediate = true; try { fn(); } finally { immediate = false; } },
       // run fn as a press: notes it starts get the 50 ms minimum (or min seconds)
       press(fn, min = 0.05) { pressing = min; try { return fn(); } finally { pressing = 0; } },
+      // run fn and also return the voices it started: [fn's result, handles]
+      catching(fn) { const was = caught, got = caught = []; try { return [fn(), got]; } finally { caught = was; } },
       // keep one sound per key: a new one cuts the previous at once
       solo(key, sound) {
         const prev = solos.get(key);

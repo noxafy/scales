@@ -338,17 +338,16 @@
     const begin = (el, e, glided) => {
       // a fresh press cuts what earlier presses here left ringing
       if (!glided) S.audio.immediately(() => tails.splice(0).forEach((f) => f()));
-      let cut = null;
-      const stop = S.audio.press(() => start(el, e, glided));
+      const [stop, got] = S.audio.catching(() => S.audio.press(() => start(el, e, glided)));
       if (typeof stop !== 'function') return null;
       el.classList.add('held');
       return {
         id: ident(el, e),
         stop: () => {
           stop(); el.classList.remove('held');
-          // remember a hard cut for this press: calling stop() again inside immediately() kills the tail
-          cut = () => S.audio.immediately(() => stop());
-          tails.push(cut);
+          // remember a hard cut for this press: its voices stopped again inside immediately() lose their tails (a voice
+          // another press still holds keeps sounding). Not stop() again: what it puts out (lights, counts) went once
+          tails.push(() => S.audio.immediately(() => got.forEach((h) => h.stop())));
           if (tails.length > 8) tails.shift();
         },
       };
