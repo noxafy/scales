@@ -302,8 +302,7 @@ select {
 :is(.seg button, .nudge, .chip, .smute, .btn, .icon-btn, .pan, .kb-key, .srow, .sstep, :is(.srow, .sstep):is(.held, .hot) > .sc, .pnum, .pbtn, .nnum, .brow, .clock-et, .readout .big .hl):is(.held, .hot),
 .clock-et.held + .clock-label, :is(.carc, .iarc, .sp-seg):is(.sel, .hot) path, :is(.hnode, .dcell, .dhead, .node, .tri, .ehit):is(.sel, .hot, .held),
 :is(.hnode, .dhead):is(.sel, .hot, .held) rect, .dcell:is(.sel, .hot, .held) > polygon, .node:is(.hot, .held) :is(.base, .track) { transition-duration: 0s; }
-:is(.clock-dot, .cdot, .sp-dot, .sdot) { transition: opacity var(--hover-t), fill var(--hover-t); }
-:is(.clock-dot, .cdot, .sp-dot).pt:not(.sel, .hot, .held) { transition: opacity var(--hover-t), fill var(--hover-t), stroke var(--hover-t); }   /* a ring lights at once */
+:is(.clock-dot, .cdot, .sp-dot, .sdot) { transition: opacity var(--hover-t), fill var(--hover-t); }   /* not stroke: a ring comes and goes at once, its width and colour together */
 @media (hover: hover) {
   :is(.tabs a, .sub-tabs a, .seg button, .nudge, .chip:not([class*=" p"]), .smute, .btn, .icon-btn, .pan, .run-dir,
       .kb-key, .srow, .sstep, .field select, .text-in, .sadd-in, .menu-ver):not(.on, [aria-expanded="true"], .held, .hot, .sel, .live, .none, .mute, :disabled, :focus-visible:not(.ptr-focus), :active):hover { color: var(--ink); }
