@@ -555,6 +555,9 @@ S.parts.lattice = (() => {
       }
       if (t.classList.contains('ehit')) {
         if (!glided) st.paintFrom = false;
+        // an edge selects its interval, the lower note first, as a step of the list does (the user, 2027-01-01)
+        const [lo, hi] = [t.dataset.a, t.dataset.b].map(S.ratio).sort((x, y) => x.cents - y.cents), s = S.readStep(S.stepText(lo, hi));
+        if (s) { S.select(S.stepNote(s), 'lattice', 0, { s, low: lo.cents, ends: [lo.str, hi.str] }); st.selAt = null; markSel(); }
         return play([t.dataset.a, t.dataset.b]);
       }
       const str = t.dataset.r;
@@ -793,7 +796,13 @@ S.parts.lattice = (() => {
   function markSel() {
     const sel = !selRim() && S.shownNote();
     svgWrap.querySelectorAll('.node').forEach((n) => n.classList.toggle('sel', n.dataset.r === sel));
+    markEdge();
     renderSide();
+  }
+  // the selected interval's edge, wherever it lies on the map; one selected elsewhere is marked only there, as ever
+  function markEdge() {
+    const iv = S.sel.iv, ends = iv && iv.src === 'lattice' ? iv.ends : null;
+    svgWrap.querySelectorAll('.ehit').forEach((x) => x.classList.toggle('sel', !!ends && ends.includes(x.dataset.a) && ends.includes(x.dataset.b)));
   }
   // a note selected elsewhere (another tab, the rim, the list, a circle's dot): marked where it lies, not where pressed
   const showSel = () => { st.selAt = null; markSel(); };
@@ -972,6 +981,7 @@ S.parts.lattice = (() => {
     const panel = svgWrap.closest('.panel'), off = st.plane !== G.home, oc = off && S.ratio(G.note(st.plane, 0, 0)).cls;
     panel.classList.toggle('offplane', off);
     panel.style.setProperty('--pc', off ? `var(--${oc.split(' ').pop()})` : '');   // 'pt pm': --pm
+    markEdge();
     renderPlanes();
     renderJumps();
     renderSide();   // the circle shows what is on screen

@@ -143,7 +143,7 @@ S.parts.beats = (() => {
       const v = S.audio.tone(fOf(t), { amps: partials() });
       st.dotHeld = t;
       // everything showing its note lights with it, the scale's dot and list row too, as with any note pressed
-      let lit = t.str ? [t.str] : [];   // emptied on the first stop: S.holdOn may call a stop twice
+      let lit = [tKey(t)];   // emptied on the first stop: S.holdOn may call a stop twice
       S.markScale(lit, true);
       renderClock();
       return () => { v.stop(); S.markScale(lit, false); lit = []; if (st.dotHeld === t) { st.dotHeld = null; renderClock(); } };
@@ -155,6 +155,7 @@ S.parts.beats = (() => {
     S.on('pick', (s, key) => {
       synced = true; ivDue = false;
       if (!el.offsetParent) noteDue = true;
+      else if (s && S.touchHeld) { noteDue = true; part(); renderClock(); }
       else if (key) renderClock();
       else if (s) rimPick(s);
       else followNote();   // nothing selected (Use as scale with no note on the key): no active tone
@@ -166,10 +167,22 @@ S.parts.beats = (() => {
     // 2026-11-24)
     S.on('select', (s, src) => {
       if (src === 'beats') { synced = true; return; }
-      synced = false; lastAct = st.act; lastC = st.act?.c;
+      part();
       noteDue = false; ivDue = false;
-      if (src === 'list' && S.sel.iv) { if (el.offsetParent) takeIv(S.sel.iv); else ivDue = true; return; }
+      if (src === 'list' && S.sel.iv) {
+        if (el.offsetParent && !S.touchHeld) { takeIv(S.sel.iv); return; }
+        ivDue = true;
+        if (!el.offsetParent) return;
+      }
       if (el.offsetParent) renderClock(); else selDue = true;
+    });
+    // a touch in the list selects at once, but moves the tones only when it is let go there: one that became a scroll
+    // leaves them (a step would have put its two notes in place of the whole row), its note marked only
+    S.on('lift', (there) => {
+      if (!there) { noteDue = false; ivDue = false; part(); return; }
+      if (!el.offsetParent) return;
+      if (ivDue) { ivDue = false; takeIv(S.sel.iv); }
+      else if (noteDue) { synced = true; followNote(); }
     });
     // a press on the readout takes what it shows into the row (the user, 2026-11-24: an interval chosen in the Cycle,
     // then its pairs here): a note as a list row does, an interval as a step does. Enter the same (playSel)
@@ -208,9 +221,10 @@ S.parts.beats = (() => {
       const k = partialGain();
       if (d.dataset.pf) {
         const t = st.tones[+d.dataset.pt];
-        if (t) { const [str, oct] = partialNote(+d.dataset.pn, t); S.select(str, 'pairs', oct); }   // selects its pitch: the readout and the circle show it, the tones stay
-        const [f, a] = d.dataset.pf.split(',').map(Number), v = S.audio.tone(f, { amps: [1], gain: k * a });
-        return () => v.stop();
+        const [str, oct] = t ? partialNote(+d.dataset.pn, t) : [];
+        if (t) S.select(str, 'pairs', oct);   // selects its pitch: the readout and the circle show it, the tones stay
+        const [f, a] = d.dataset.pf.split(',').map(Number), v = S.audio.tone(f, { amps: [1], gain: k * a }), off = S.lightNotes([str]);
+        return () => { v.stop(); off(); };
       }
       let vs, sel, env;
       if (d.dataset.ear) {
@@ -502,6 +516,7 @@ S.parts.beats = (() => {
   // the keys of a chord land within milliseconds and sound must not wait for this: drawn once they pause, in pieces, so
   // a note coming in waits for one piece at most and the pieces still to come start over with what it changed
   // synced: the active tone is the selected note (lastAct, lastC: the active tone when they parted; it moving joins them again)
+  const part = () => { synced = false; lastAct = st.act; lastC = st.act?.c; };
   let synced = true, lastAct = null, lastC = null, selDue = false, ivDue = false;
   let keysRow = false, keysMissed = false, noteDue = false, due = { curve: false, wave: false, clock: false, pairs: false };
   function keysSoon(row) {
@@ -597,8 +612,10 @@ S.parts.beats = (() => {
   function startVoices() {
     const vs = new Map(), ph = new Map(), marked = new Map();
     const mark = (ts) => {
-      for (const [t, str] of marked) if (!ts.includes(t) || t.str !== str) { S.markScale([str], false); marked.delete(t); }
-      for (const t of ts) if (t.str && !marked.has(t)) { marked.set(t, t.str); S.markScale([t.str], true); }
+      // a tone's key is looked for among the whole scale (tKey), so only for one that moved
+      const same = (t) => { const m = marked.get(t); return m && m.c === t.c && m.str === t.str; };
+      for (const [t, m] of marked) if (!ts.includes(t) || !same(t)) { S.markScale([m.key], false); marked.delete(t); }
+      for (const t of ts) if (!marked.has(t)) { const key = tKey(t); marked.set(t, { c: t.c, str: t.str, key }); S.markScale([key], true); }
     };
     const sync = () => {
       const ts = heard();
@@ -752,7 +769,7 @@ S.parts.beats = (() => {
     const mark = !synced && !S.sel.rim && shown && !selTone ? shown : null;
     const playing = !!(st.play || st.scrub || st.press), on = heard();
     // picked on the rim: its rim dot (the tone moved off it by a nudge: the tone's dot again); inside: the tone's dot; nothing: none
-    const rimSel = S.sel.rim && (!st.act || st.act.str === S.sel.note) ? S.sel.note : null;
+    const rimSel = S.sel.rim && (!synced || !st.act || st.act.str === S.sel.note) ? S.sel.note : null;
     // data-r: a note sounding anywhere (a partial, a key, a row) lights its dot here too
     // under the tones: the notes of Harmonics' bars, faint until pressed or sounding (as the Lattice's notes on screen);
     // a press moves the active tone there, as a rim note does (data-pick)

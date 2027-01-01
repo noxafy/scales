@@ -1095,8 +1095,9 @@
     S.on('select', markStep);
     S.on('pick', markStep);
     // a row also picks its note, as its rim dot and piano key do ('pick': Lattice, Diamond and Spiral select it)
-    // A touch may turn into a scroll (pan-y): the browser then cancels the pointer (or the finger glides on
-    // first), so a touch picks its row only when it is let go there
+    // A touch picks on the press too, as a mouse, a key and every picture do: the readout shows what sounds (the user,
+    // 2027-01-01). It may still turn into a scroll (pan-y), which the browser tells by cancelling the pointer: what a
+    // press changes besides the selection waits for the lift (a step field's text; Beats' tones: S.touchHeld, 'lift')
     // a press that puts its interval into a step field keeps that field's focus
     // (or one open without it: the Cycle's on touch opens unfocused, so the keyboard stays down, put.open)
     const into = (e) => {
@@ -1115,9 +1116,11 @@
         ? () => put(row ? S.stepTyped(S.ratio('1/1'), S.ratio(t.dataset.r), false, 4) : S.stepTyped(S.ratio(t.dataset.a), S.ratio(t.dataset.b), !!t.dataset.wrap, 4))
         : () => (row ? S.emit('pick', t.dataset.r) : selStep(t));
       const pick = !!put || !(e && e.target.closest && e.target.closest('button:not([data-note])'));
-      if (pick && !(e && e.pointerType === 'touch')) choose();
+      const touch = pick && !!e && e.pointerType === 'touch';
+      if (touch && !put) S.touchHeld = true;
+      if (pick && !(touch && put)) choose();
       const stop = row ? S.playScaleNotes([t.dataset.r]) : S.playScaleNotes([t.dataset.a, t.dataset.b], { octs: [0, t.dataset.wrap ? 1 : 0] });
-      if (!pick || !e || e.pointerType !== 'touch') return stop;
+      if (!touch) return stop;
       let up = false;
       // capture: runs before holdOn's own pointerup handler stops this press
       const lift = (ev) => { if (ev.pointerId === e.pointerId) up = true; };
@@ -1125,7 +1128,9 @@
       return () => {
         window.removeEventListener('pointerup', lift, true);
         if (stop) stop();
-        if (up) choose();
+        if (put) { if (up) choose(); return; }
+        S.touchHeld = false;
+        S.emit('lift', up);
       };
     }, { list: true });
     S.on('scale', render);

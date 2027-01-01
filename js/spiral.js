@@ -706,13 +706,15 @@ S.parts.spiral = (() => {
 
   /* ---- sound ---- */
   // a note with data-r lights wherever it shows through S.markScale, as every note; a long ratio's dots have none (its
-  // key is made only when asked for, too slow for 600 of them), so only those are switched by hand
-  function hotDot(i, on) {
+  // key is made only when asked for, too slow for 600 of them), so only those are switched by hand. pressed: its key is
+  // made already (it is selected), and lights the readout
+  function hotDot(i, on, pressed = false) {
     const x = notes()[i];
     if (!x) return;
     if (on && hidDot(i)) dotOver(i);   // a note inside a mass: its dot while it sounds
-    if (rAttr(x, longScale())) S.markScale([x.str], on);
-    else {
+    const r = rAttr(x, longScale());
+    if (r || pressed) S.markScale([x.str], on);
+    if (!r) {
       svgEl.querySelector(`.sp-dot[data-i="${i}"]`)?.classList.toggle('hot', on);
       clockEl.querySelector(`.clock-dot[data-i="${i}"]`)?.classList.toggle('hot', on);
     }
@@ -720,14 +722,14 @@ S.parts.spiral = (() => {
   }
   function soundDot(i) {
     const voice = S.audio.tone(freqOf(notes()[i].c));
-    hotDot(i, true);
-    return () => { voice.stop(); hotDot(i, false); };
+    hotDot(i, true, true);
+    return () => { voice.stop(); hotDot(i, false, true); };
   }
   // a step: its two ends together, from its first in the octave above the 1/1 (segIv)
   function soundSeg(i) {
     const iv = segIv(notes(), i), ch = S.dyad(iv.low, iv.s.c);
-    setHot(i, 1); hotDot(i, true); hotDot(i + 1, true);
-    return () => { ch.stop(); setHot(i, -1); hotDot(i, false); hotDot(i + 1, false); };
+    setHot(i, 1); hotDot(i, true, true); hotDot(i + 1, true, true);
+    return () => { ch.stop(); setHot(i, -1); hotDot(i, false, true); hotDot(i + 1, false, true); };
   }
   // a run (S.run) of [cents, dot] pairs: each dot lights while its note sounds
   const RUNS = ['[data-act="path"]', '[data-act="sscale"]'];

@@ -1217,7 +1217,7 @@
       const txt = S.ivText(iv.s), fc = S.fold(iv.s.c), oct = Math.round((iv.s.c - fc) / 1200), one = fc < S.EXACT;
       const nt = one ? '1/1' : S.isCents(r) ? `${S.fmtC(r.cents)}¢` : S.labelHTML(S.wideLabel(r));
       const parts = `${oct} oct + <span title="${S.exactC(one ? 0 : r.cents)}">${nt}</span>`;
-      return `<div class="big"><span class="sr-only">Interval ${S.spokenStep(iv.s)}</span><span class="mono hl" data-ro aria-hidden="true" title="${S.stepTip(iv.s, txt)}">${S.breakHTML(S.labelHTML(txt))}</span>${S.addBtn(r.str)}</div>
+      return `<div class="big"><span class="sr-only">Interval ${S.spokenStep(iv.s)}</span><span class="mono hl" data-ro aria-hidden="true" data-rn="${iv.ends.join(' ')}" title="${S.stepTip(iv.s, txt)}">${S.breakHTML(S.labelHTML(txt))}</span>${S.addBtn(r.str)}</div>
       <div class="sub mono iv"><span class="sr-only">${sayC(iv.s.c)}, ${oct} ${oct === 1 ? 'octave' : 'octaves'} plus ${one ? '1 over 1' : S.spoken(r.str)}</span><span aria-hidden="true"><b title="${S.exactC(iv.s.c)}">${S.fmtC(iv.s.c)}¢</b> · ${parts}</span></div>`;
     }
     const f = S.ratioFreq(r.str, S.noteOct(r.str)), n = S.noteOf(f);   // the octave a key played it in
@@ -1228,7 +1228,7 @@
       <div class="sub mono"><span class="sr-only">${sayC(r.cents)}, ${S.fmtHz(f)} hertz, ${n.name} ${n.oct}${S.fmtDev(n.dev).startsWith('±') ? '' : ' ' + S.fmtDev(n.dev).replace('−', 'minus ').replace('+', 'plus ').replace('¢', ' cents')}</span><span aria-hidden="true">${c} · <span title="${S.exactHz(f)}">${S.fmtHz(f)} Hz</span> · <b>${n.name}${n.oct}</b> <span title="${S.exactDev(S.etDev(r.cents))}">${S.fmtDev(n.dev)}</span></span></div>`;
   };
   S.readBox = () => `<div class="readout">${readHTML()}</div>`;
-  S.showRead = () => { const h = readHTML(); document.querySelectorAll('.readout').forEach((el) => { el.innerHTML = h; }); };
+  S.showRead = () => { const h = readHTML(); document.querySelectorAll('.readout').forEach((el) => { el.innerHTML = h; }); S.lightRead?.(); };
   // Ratios are stored wherever they are known. A computed size (the Cycle's free steps and notes, the
   // Spiral's notes past a tempered step) is read back as one only in good faith: the simplest ratio
   // within the app's precision (S.EXACT: a sum of values kept to S.CENTS_DIGITS still finds its ratio; about 1 in

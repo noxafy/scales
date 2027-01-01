@@ -301,20 +301,18 @@
   // rendering a picture again (a key or row picking its note redraws the circle) keeps the marks:
   // hotCount holds how many sounds mark each ratio, and redrawn elements get them back
   const hotCount = new Map();
-  // the readout's headline too (data-rn: its note; the user, 2026-11-24: it plays, so it shows playing whatever
-  // sounds its note), not with sparks
   // One pass over what can show a note, each checked against a set: a selector with one [data-r="…"] per note cost
   // 2.4 s for a 1000-note chord over a page of 39 000 elements, and 4.6 ms for each note of a run (Chrome, 2026-11-25)
   const BY_R = '.srow[data-r], :is(.clock-dot, .node, .dcell, .dbar, .cdot, .sp-dot, .nnum, .hnode, .sdot)[data-r]';
-  const KINDS = `${BY_R}, .clock-dot.rim[data-sr], .sp-dot[data-also], .readout .hl[data-rn]`;
+  const KINDS = `${BY_R}, .clock-dot.rim[data-sr], .sp-dot[data-also]`;
   const hits = (x, want) => {
     const d = x.dataset;
     return (d.r != null && want.has(d.r) && x.matches(BY_R)) || (d.sr != null && want.has(d.sr) && x.matches('.clock-dot.rim'))
-      || (d.also != null && x.matches('.sp-dot') && d.also.split(' ').some((q) => want.has(q))) || (d.rn != null && want.has(d.rn) && x.matches('.readout .hl'));
+      || (d.also != null && x.matches('.sp-dot') && d.also.split(' ').some((q) => want.has(q)));
   };
   // A few notes (a glide's one or two) are looked up by their attributes: about a third of the pass over every kind (1.6
   // against 4.9 ms in an open drawer with a 1000-note list, Chrome, 2026-11-29)
-  const byKey = (want) => [...want].map(CSS.escape).flatMap((k) => [`[data-r="${k}"]`, `[data-sr="${k}"]`, `[data-rn="${k}"]`, `[data-also~="${k}"]`]).join(', ');
+  const byKey = (want) => [...want].map(CSS.escape).flatMap((k) => [`[data-r="${k}"]`, `[data-sr="${k}"]`, `[data-also~="${k}"]`]).join(', ');
   const hotAll = (strs, within = document) => {
     const want = strs instanceof Set ? strs : new Set(strs);
     if (!want.size) return [];
@@ -342,8 +340,14 @@
       if (on || n <= 0) changed.add(str);
     }
     if (on) played(changed);
-    if (changed.size) { unseen = true; hotSeen(changed).forEach((x) => x.classList.toggle('hot', on)); }
+    if (changed.size) { unseen = true; hotSeen(changed).forEach((x) => x.classList.toggle('hot', on)); S.lightRead(); }
   };
+  // the readout's headline lights while what it shows sounds, whatever sounds it (the user, 2026-11-24; an interval too,
+  // 2027-01-01), not with sparks. data-rn: its note, or an interval's two (an octave's are one note, sounding twice)
+  S.lightRead = () => document.querySelectorAll('.readout .hl').forEach((h) => {
+    const ks = h.dataset.rn ? h.dataset.rn.split(' ') : [], n = ks.length === 2 && ks[0] === ks[1] ? 2 : 1;
+    h.classList.toggle('hot', ks.length > 0 && ks.every((k) => (hotCount.get(k) || 0) >= n));
+  });
   let unseen = false;   // marks have changed since the last 'shown': what was out of sight may be behind
   // the order notes were last played in (S.clock: on a spot, and across spots, the latest on top); a note played while
   // a circle shows another on its spot draws that circle again, before it lights, so its own dot is there to light
@@ -363,7 +367,7 @@
     });
   };
   // only for something new that shows a note, not for a sounding dot's own sparks or its coming to the top
-  const showsNote = (x) => x.nodeType === 1 && !x.classList.contains('hot') && !x.matches('.sparks, .spark-box') && (x.matches('[data-r], [data-sr], [data-rn]') || x.querySelector('[data-r], [data-sr], [data-rn]'));
+  const showsNote = (x) => x.nodeType === 1 && !x.classList.contains('hot') && !x.matches('.sparks, .spark-box') && (x.matches('[data-r], [data-sr]') || x.querySelector('[data-r], [data-sr]'));
   new MutationObserver((records) => {
     if (!hotCount.size) return;
     // only inside what was added: a redrawn circle needn't search a full Scatter
@@ -392,13 +396,13 @@
     const want = new Set(hotCount.keys());
     seenRoots().forEach((root) => root.querySelectorAll(KINDS).forEach((x) => {
       const on = want.size > 0 && hits(x, want);
-      if (!on && !(x.classList.contains('hot') && (x.dataset.r != null || x.dataset.sr != null || x.dataset.rn != null))) return;
+      if (!on && !(x.classList.contains('hot') && (x.dataset.r != null || x.dataset.sr != null))) return;
       if (x.closest('[hidden]')) return;
       x.classList.remove('hot');
       if (on) x.classList.add('hot');
     }));
   });
-  S.on('panic', () => { hotCount.clear(); document.querySelectorAll(KINDS).forEach((x) => { if (x.classList.contains('hot') && (x.dataset.r != null || x.dataset.sr != null || x.dataset.rn != null || x.dataset.also != null)) x.classList.remove('hot'); }); });
+  S.on('panic', () => { hotCount.clear(); document.querySelectorAll(KINDS).forEach((x) => { if (x.classList.contains('hot') && (x.dataset.r != null || x.dataset.sr != null || x.dataset.also != null)) x.classList.remove('hot'); }); S.lightRead(); });
   // a note sounding now (a picture that sets its own classes keeps the mark through this)
   S.isHot = (str) => hotCount.has(str);
   S.playScaleNotes = (strs, opt = {}) => {

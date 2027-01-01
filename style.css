@@ -839,7 +839,7 @@ button.axis-pick:focus-visible:not(.ptr-focus) { border-color: var(--accent); }
 .edge.ax { stroke: color-mix(in srgb, var(--c) 50%, var(--line)); }
 .edge.diag { stroke: var(--line-2); stroke-dasharray: 3 3; }
 .ehit { stroke: transparent; stroke-width: 12; cursor: pointer; stroke-linecap: round; }
-.ehit.held { stroke: color-mix(in srgb, var(--accent) var(--on-w), transparent); }
+.ehit:is(.sel, .held) { stroke: color-mix(in srgb, var(--accent) var(--on-w), transparent); }
 .node { cursor: pointer; }
 .node .base { fill: var(--panel); }
 .node .seg { fill: none; stroke: var(--c); stroke-width: 2.4; stroke-linecap: round; }
