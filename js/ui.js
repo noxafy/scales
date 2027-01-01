@@ -190,6 +190,11 @@
   window.addEventListener('click', () => { downAt = null; });   // after every element's own handlers
   window.addEventListener('pointercancel', () => { downAt = null; });   // a swipe that scrolled: no click follows it
   S.keyClick = (e) => !(downAt instanceof Node && e.target instanceof Node && (downAt === e.target || downAt.contains(e.target) || e.target.contains(downAt)));
+  // a touch answered on its press makes no click at all: the browser aims it anew, and a dot played comes to the top, so a
+  // tap on the lower of two dots that overlap clicked another one than it touched, which counted as a keyboard's (the
+  // user, 2027-01-01: a short tap sounded 600 ms). On the element touched: its touchend goes there even once a redraw has
+  // taken it out of the page. Not for a touch that scrolls (its touchend can't be cancelled, and no click follows)
+  const noClick = (t) => t.addEventListener('touchend', (e) => { if (e.cancelable) e.preventDefault(); downAt = null; }, { passive: false, once: true });
   // a field marked wrong (.bad) says so to a screen reader too
   new MutationObserver((ms) => {
     for (const m of ms) {
@@ -377,6 +382,7 @@
       const el = at(e.clientX, e.clientY, e.target.closest(sel));
       if (!el || !root.contains(el)) return;
       e.preventDefault();
+      if (e.pointerType !== 'mouse') noClick(e.target);
       // on the shape itself too: a press may redraw the picture (Cycle, Spiral), and touchstart, which comes after this, then never reaches root
       if (opt && opt.takeTouch && e.pointerType === 'touch') e.target.addEventListener('touchstart', (t) => t.preventDefault(), { passive: false, once: true });
       if (e.target.hasPointerCapture && e.target.hasPointerCapture(e.pointerId)) e.target.releasePointerCapture(e.pointerId);
