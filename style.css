@@ -1232,14 +1232,11 @@ html { -webkit-tap-highlight-color: transparent; }
 .dhead text { fill: var(--c); font: 600 calc(var(--fs-m) * var(--kx, 1)) var(--sans); font-variant-numeric: tabular-nums; text-anchor: middle; pointer-events: none; }
 .dhead:is(.hot, .held) rect { fill: color-mix(in srgb, var(--c) var(--on-w), var(--panel)); stroke: var(--sounding); stroke-width: 2; }
 .dhead:is(.hot, .held) text { fill: var(--ink); }
-.clock-dot.pt:where(:not(.rim)) { fill: var(--panel); stroke: var(--c); stroke-width: 1.5; }   /* a tone without a ratio (Beats): hollow, like tempered notes */
+.clock-dot.pt { fill: var(--panel); stroke: var(--c); stroke-width: 1.5; }   /* a tempered note, on either ring: hollow */
 .clock-dot.sel { stroke: var(--accent); stroke-width: 3; }
 /* the scale's dots (.rim): the same rings as the view's (edge 1.5, selected 3, sounding 2); a 2 of their own once made a
    selected scale dot ring 3 while sounding and a hollow one's edge thicker than inside (the user, 2026-11-19) */
 .clock-dot.rim.mute:not(.sel, .hot, .held) { opacity: var(--faint-w); }   /* muted: faint as the unlit dots inside; selected or sounding, whole, so its ring shows */
-/* a tempered note on the rim: hollow, as the EDO steps inside */
-.clock-dot.rim.pt { fill: var(--panel); stroke: var(--c); }
-.clock-dot.rim.pt.sel { stroke: var(--accent); }
 /* sounding: one ring for every dot (rim, Spiral, a selected Diamond dot …), after the rules it overrides */
 .clock-dot.hot, .clock-dot.held { stroke: var(--sounding); stroke-width: 2; }
 :is(.clock-dot, .cdot, .sp-dot).pt:is(.hot, .held) { stroke: var(--sounding); fill: color-mix(in srgb, var(--c) var(--on-w), var(--panel)); }   /* sounding: as every hollow note pressed, its hue at --on-w and the ring */
